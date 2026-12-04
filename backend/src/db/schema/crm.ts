@@ -77,6 +77,19 @@ export const crmStage = pgTable(
     color: text('color').notNull().default('#8ab4f8'),
     sort: integer('sort').notNull().default(0),
     kind: crmStageKind('kind').notNull().default('open'),
+    /**
+     * O'quv markazi jarayonida shu bosqichda kim ishlaydi:
+     * `operator` | `sotuvchi` | `probniy_ustoz` | `asosiy_ustoz`. Bitim shu
+     * bosqichga kirganda mas'ul avtomatik shu roldagi odamga o'tadi (trigger).
+     */
+    role: text('role'),
+    /**
+     * Hisobot belgisi — bosqich NOMIDAN mustaqil ma'no (nom o'zgarsa ham
+     * hisobot buzilmaydi): `yangi`, `qongiroq`, `qayta_aloqa`, `kotarmadi`,
+     * `probniy_eslatish`, `probniy_kelishi`, `dars_eslatish`, `dars_kelishi`,
+     * `tolov_kutilmoqda`, `tolov`, `rad`, `sifatsiz`. `crm/talim/belgilar.ts`.
+     */
+    milestone: text('milestone'),
     /** Tashqi CRM bosqich ID si (voronkasi `integration_id` li bo'lsa). */
     externalId: text('external_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -149,6 +162,30 @@ export const deal = pgTable(
     lostReasonId: uuid('lost_reason_id').references((): AnyPgColumn => crmLossReason.id, { onDelete: 'set null' }),
     stageEnteredAt: timestamp('stage_entered_at', { withTimezone: true }).notNull().defaultNow(),
     closedAt: timestamp('closed_at', { withTimezone: true }),
+    /**
+     * O'quv markazi jarayonidagi mas'ullar (ketma-ket): 1 — call operator
+     * (tashrifni sotadi), 2 — sotuvchi (taqdimot, probniyni sotadi),
+     * 3 — probniy ustoz (1-darsni sotadi), 4 — asosiy ustoz (kursni sotadi).
+     * `responsible_seat_id` — HOZIR harakat qilishi kerak bo'lgan odam.
+     */
+    operatorSeatId: uuid('operator_seat_id').references(() => seat.id, { onDelete: 'set null' }),
+    sotuvchiSeatId: uuid('sotuvchi_seat_id').references(() => seat.id, { onDelete: 'set null' }),
+    probniyUstozSeatId: uuid('probniy_ustoz_seat_id').references(() => seat.id, { onDelete: 'set null' }),
+    asosiyUstozSeatId: uuid('asosiy_ustoz_seat_id').references(() => seat.id, { onDelete: 'set null' }),
+    /** Lid yozilgan (yoki mo'ljallangan) guruh — `crm_group`. */
+    groupId: uuid('group_id'),
+    /** Keyingi aloqa (follow-up). O'tib ketgan va bitim ochiq — "muddati o'tgan". */
+    nextContactAt: timestamp('next_contact_at', { withTimezone: true }),
+    /** Reklama manbasi (Meta Lead Ads / Make / import) — hisobot va CPL/CAC uchun. */
+    adCampaignId: text('ad_campaign_id'),
+    adCampaignName: text('ad_campaign_name'),
+    adAdsetId: text('ad_adset_id'),
+    adAdsetName: text('ad_adset_name'),
+    adId: text('ad_id'),
+    adName: text('ad_name'),
+    adFormId: text('ad_form_id'),
+    /** `{ utm_source, utm_medium, utm_campaign, utm_content, utm_term }` */
+    utm: jsonb('utm').notNull().default(sql`'{}'::jsonb`),
     /** Optimistik qulf: bir vaqtda ikki kishi tahrirlasa — 409, "oxirgi yutadi" emas. */
     version: integer('version').notNull().default(1),
     createdBy: uuid('created_by').references(() => appUser.id, { onDelete: 'set null' }),
@@ -171,6 +208,11 @@ export const deal = pgTable(
     index('deal_updated_idx').on(t.businessId, t.updatedAt),
     index('deal_tags_idx').using('gin', t.tags),
     index('deal_deleted_idx').on(t.businessId, t.deletedAt),
+    index('deal_created_idx').on(t.businessId, t.createdAt),
+    index('deal_operator_idx').on(t.businessId, t.operatorSeatId),
+    index('deal_sotuvchi_idx').on(t.businessId, t.sotuvchiSeatId),
+    index('deal_group_idx').on(t.businessId, t.groupId),
+    index('deal_next_contact_idx').on(t.businessId, t.nextContactAt),
     uniqueIndex('deal_external_uq').on(t.integrationId, t.externalId),
   ],
 );

@@ -217,6 +217,12 @@ export const seat = pgTable(
     telegramLinked: boolean('telegram_linked').notNull().default(false),
 
     isActive: boolean('is_active').notNull().default(true),
+    /**
+     * CRM dagi vazifalari (bir odamda bir nechta bo'lishi mumkin):
+     * `operator` (call-center), `sotuvchi`, `ustoz`. Hisobotlar, mas'ul
+     * tanlash ro'yxatlari va ustozning "faqat o'z probniylari" doirasi shunga tayanadi.
+     */
+    crmRoles: text('crm_roles').array().notNull().default(sql`'{}'::text[]`),
     /** Foydalanuvchi biriktirilganmi (litsenziya sarflanmoqdami). */
     isOccupied: boolean('is_occupied').notNull().default(false),
 

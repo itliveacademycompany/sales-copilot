@@ -9,6 +9,8 @@ import {
   ContactRound,
   FileText,
   Funnel,
+  GraduationCap,
+  ChartColumnBig,
   Headset,
   ListChecks,
   PlugZap,
@@ -25,7 +27,7 @@ import {
 import { useEffect, useState, type ReactNode, Suspense } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { crmdami, useIlovaYoliniEsla, useIlovaYollari } from './IlovaAlmashtirgich';
-import { useMenyuVoronkalari } from '../crm/voronkalar';
+import { useMenyuTalimi, useMenyuVoronkalari } from '../crm/voronkalar';
 import { BitimlarMenyu } from '../crm/BitimlarMenyu';
 import { useFaollikBelgisi } from '../crm/panel/faollik';
 import '../crm/crm-mavzu.css';
@@ -106,6 +108,7 @@ export function Layout() {
 
   /** Voronkalar "Bitimlar" panelida (amoCRM "Сделки") — ro'yxatni CrmIlova beradi. */
   const voronkalar = useMenyuVoronkalari();
+  const talim = useMenyuTalimi();
   const ilovaYollari = useIlovaYollari();
   useIlovaYoliniEsla();
   // CRM bosh sahifasidagi "Tizimdan foydalanish" vidjeti uchun (butun platformada)
@@ -238,6 +241,9 @@ export function Layout() {
               {item('/crm/qongiroqlar', <Phone />, "Qo'ng'iroqlar")}
               {/* CRM'ning o'z voronka hisobotlari (bosqichlar, xodimlar, hodisalar, maqsadlar) —
                   ilgari menyuda yo'q edi, faqat manzil orqali ochilardi */}
+              {/* O'quv markazi: bitta sahifadagi lid hisobotlari (KPI, voronka, operator/ustoz, reklama, pivot) va guruhlar */}
+              {(talim || crmSozlaydi) && item('/crm/lid-hisobotlari', <ChartColumnBig />, 'Lid hisobotlari')}
+              {talim && item('/crm/guruhlar', <GraduationCap />, 'Guruhlar')}
               {item('/crm/voronka-tahlili', <Funnel />, 'Voronka tahlili')}
               {rahbar && item('/crm/analitika', <ChartNoAxesColumnIncreasing />, 'Analitika')}
               {rahbar && item('/crm/hisobotlar', <CalendarDays />, 'Hisobotlar')}

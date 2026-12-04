@@ -50,3 +50,26 @@ export function useMenyuVoronkalari(): MenyuVoronka[] {
     () => joriy,
   );
 }
+
+/**
+ * O'quv markazi moduli yoqilganmi — menyuda "Lid hisobotlari" va "Guruhlar"
+ * ko'rinishi uchun (voronkalar bilan bir xil yo'l: CrmIlova yozadi, Layout o'qiydi).
+ */
+let talim = false;
+const talimTinglovchilar = new Set<() => void>();
+
+export function menyuTaliminiYangila(v: boolean): void {
+  if (v === talim) return;
+  talim = v;
+  for (const f of talimTinglovchilar) f();
+}
+
+export function useMenyuTalimi(): boolean {
+  return useSyncExternalStore(
+    (f) => {
+      talimTinglovchilar.add(f);
+      return () => talimTinglovchilar.delete(f);
+    },
+    () => talim,
+  );
+}

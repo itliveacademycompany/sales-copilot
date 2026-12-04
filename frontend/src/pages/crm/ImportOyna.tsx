@@ -39,16 +39,44 @@ export function csvOqi(matn: string): string[][] {
   return qatorlar;
 }
 
+/** Server bir so'rovda 2000 qator; fayl 5 MB gacha — 10 000 qatorgacha bo'laklab. */
+const BOLAK = 2000;
+const IMPORT_MAX = 10_000;
+
 const ASOSIY_MAQSADLAR = [
   { kalit: 'name', nom: 'Bitim nomi', soz: ['bitim', 'sdelka', 'сделка', 'nomi', 'name', 'название'] },
   { kalit: 'contactName', nom: 'Mijoz ismi', soz: ['ism', 'mijoz', 'kontakt', 'контакт', 'имя', 'fio', 'f.i.sh', 'клиент'] },
   { kalit: 'phone', nom: 'Telefon', soz: ['telefon', 'phone', 'тел', 'raqam', 'номер'] },
   { kalit: 'email', nom: 'Email', soz: ['email', 'e-mail', 'почта'] },
   { kalit: 'amount', nom: 'Summa', soz: ['summa', 'бюджет', 'сумма', 'amount', 'budjet'] },
-  { kalit: 'stage', nom: 'Bosqich', soz: ['bosqich', 'этап', 'статус', 'stage', 'status'] },
+  { kalit: 'stage', nom: 'Bosqich', soz: ['bosqich', 'holat', 'этап', 'статус', 'stage', 'status'] },
   { kalit: 'responsible', nom: "Mas'ul", soz: ["mas'ul", 'masul', 'ответственный', 'responsible', 'menejer'] },
   { kalit: 'tags', nom: 'Teglar', soz: ['teg', 'тег', 'tag'] },
   { kalit: 'source', nom: 'Manba', soz: ['manba', 'источник', 'source'] },
+];
+
+/**
+ * O'quv markazi voronkasiga import (eski 1–2 oylik lidlar Sheets'dan): lid
+ * kelgan HAQIQIY sana, holat sanasi va jarayon mas'ullari — hisobotlar shu
+ * sanalar bilan to'g'ri chiqadi (backend `importlash.ts` → `talimUstunlari`).
+ */
+const TALIM_MAQSADLARI = [
+  // "Holat sanasi" "sana" so'zidan oldin tekshirilsin — aks holda yaratilgan sana deb olinadi
+  { kalit: 'stageAt', nom: 'Holat sanasi', soz: ['holat sanasi', 'oxirgi o‘zgarish', 'дата статуса'] },
+  { kalit: 'nextContactAt', nom: 'Keyingi aloqa sanasi', soz: ['keyingi aloqa', 'qayta aloqa', 'follow', 'перезвон'] },
+  { kalit: 'createdAt', nom: 'Lid kelgan sana', soz: ['yaratilgan', 'kelgan sana', 'sana', 'дата', 'created', 'date'] },
+  { kalit: 'operator', nom: 'Operator (1-mas’ul)', soz: ['operator', 'call', 'оператор'] },
+  { kalit: 'sotuvchi', nom: 'Sotuvchi (2-mas’ul)', soz: ['sotuvchi', 'продавец', 'seller'] },
+  { kalit: 'probniyUstoz', nom: 'Probniy ustoz', soz: ['probniy ustoz', 'probniy'] },
+  { kalit: 'asosiyUstoz', nom: 'Asosiy ustoz', soz: ['asosiy ustoz', 'ustoz', 'преподаватель', 'teacher'] },
+  { kalit: 'campaign', nom: 'Reklama kampaniyasi', soz: ['kampaniya', 'campaign', 'кампания'] },
+  { kalit: 'adset', nom: 'Adset', soz: ['adset', 'группа объявлений'] },
+  { kalit: 'ad', nom: 'Reklama (ad)', soz: ['ad name', 'reklama', 'объявление'] },
+  { kalit: 'utm_source', nom: 'utm_source', soz: ['utm_source'] },
+  { kalit: 'utm_medium', nom: 'utm_medium', soz: ['utm_medium'] },
+  { kalit: 'utm_campaign', nom: 'utm_campaign', soz: ['utm_campaign'] },
+  { kalit: 'utm_content', nom: 'utm_content', soz: ['utm_content'] },
+  { kalit: 'utm_term', nom: 'utm_term', soz: ['utm_term'] },
 ];
 
 export function ImportOyna({ voronkaId, onYop, onTugadi }: { voronkaId: string; onYop: () => void; onTugadi: () => void }) {
@@ -61,12 +89,15 @@ export function ImportOyna({ voronkaId, onYop, onTugadi }: { voronkaId: string; 
   const [xato, setXato] = useState<string | null>(null);
   const [natija, setNatija] = useState<{ created: number; failed: number; results: { row: number; ok: boolean; xato?: string }[] } | null>(null);
 
+  const talim = Boolean(holat.talimPipelineId && holat.talimPipelineId === pipelineId);
   const maqsadlar = useMemo(
     () => [
-      ...ASOSIY_MAQSADLAR.map((m) => ({ kalit: m.kalit, nom: t(m.nom), soz: m.soz })),
+      // O'quv markazi voronkasida aniq ustunlar (sana, operator, kampaniya…) birinchi taxmin qilinadi
+      ...(talim ? TALIM_MAQSADLARI.map((m) => ({ kalit: m.kalit, nom: t(m.nom), soz: m.soz })) : []),
+      ...ASOSIY_MAQSADLAR.filter((m) => !(talim && m.kalit === 'source')).map((m) => ({ kalit: m.kalit, nom: t(m.nom), soz: m.soz })),
       ...holat.fields.map((f) => ({ kalit: `field:${f.id}`, nom: f.label, soz: [f.label.toLowerCase(), f.code] })),
     ],
-    [holat.fields, t],
+    [holat.fields, t, talim],
   );
 
   const faylniOqi = async (f: File) => {
@@ -75,7 +106,7 @@ export function ImportOyna({ voronkaId, onYop, onTugadi }: { voronkaId: string; 
     if (f.size > 5 * 1024 * 1024) return setXato(t('Fayl juda katta (ko‘pi bilan 5 MB)'));
     const q = csvOqi(await f.text());
     if (q.length < 2) return setXato(t('Faylda sarlavha va kamida bitta qator bo‘lishi kerak'));
-    if (q.length - 1 > 2000) return setXato(t('Bir martada ko‘pi bilan 2000 qator'));
+    if (q.length - 1 > IMPORT_MAX) return setXato(t('Bir martada ko‘pi bilan {n} qator', { n: IMPORT_MAX }));
     setQatorlar(q);
     // Sarlavha nomidan avtomatik moslash
     setMoslash(
@@ -99,9 +130,16 @@ export function ImportOyna({ voronkaId, onYop, onTugadi }: { voronkaId: string; 
         });
         return r;
       });
-      const r = await api.post<{ created: number; failed: number; results: { row: number; ok: boolean; xato?: string }[] }>(`${base}/deals/import`, { pipelineId, rows });
-      setNatija(r);
-      if (r.created > 0) onTugadi();
+      // Server bir so'rovda 2000 qatorgacha oladi — kattaroq fayl bo'laklab yuboriladi
+      const jami = { created: 0, failed: 0, results: [] as { row: number; ok: boolean; xato?: string }[] };
+      for (let i = 0; i < rows.length; i += BOLAK) {
+        const r = await api.post<{ created: number; failed: number; results: { row: number; ok: boolean; xato?: string }[] }>(`${base}/deals/import`, { pipelineId, rows: rows.slice(i, i + BOLAK) });
+        jami.created += r.created;
+        jami.failed += r.failed;
+        jami.results.push(...r.results.map((x) => ({ ...x, row: x.row + i })));
+        setNatija({ ...jami, results: [...jami.results] });
+      }
+      if (jami.created > 0) onTugadi();
     } catch (e) {
       setXato(e instanceof ApiError ? t(e.message) : t('Import qilib bo‘lmadi'));
     } finally {

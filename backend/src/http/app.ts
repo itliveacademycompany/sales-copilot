@@ -27,6 +27,7 @@ import { registerDashboardRoutes } from './routes/dashboard.js';
 import { registerTaskRoutes } from './routes/tasks.js';
 import { registerCrmAppRoutes } from './routes/crm-app.js';
 import { registerCrmBoshqaruvRoutes } from './routes/crm-boshqaruv.js';
+import { registerCrmTalimRoutes } from './routes/crm-talim.js';
 import { registerCrmLidRoutes } from './routes/crm-lidlar.js';
 import { registerCrmOauthRoutes } from './routes/crm-oauth.js';
 import { registerCrmTarmoqRoutes } from './routes/crm-tarmoq.js';
@@ -178,6 +179,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   registerCrmLidRoutes(app);
   registerCrmAppRoutes(app);
   registerCrmBoshqaruvRoutes(app);
+  registerCrmTalimRoutes(app);
   registerCrmTarmoqRoutes(app);
   registerMetaLeadAdsRoutes(app);
   registerMakeLeadsRoutes(app);

@@ -50,6 +50,7 @@ import { Oyna } from '../../crm/Oyna';
 import { useT } from '../../i18n';
 import { sanaVaqt, YoqotishSababi } from './Bitimlar';
 import { KartaMaydonlari } from './KartaMaydonlari';
+import { JarayonPanel } from './hisobot/JarayonPanel';
 
 interface Hodisa {
   id: string;
@@ -450,6 +451,9 @@ export function BitimKarta() {
             </section>
             {(k.forms?.length ?? 0) > 0 && <FormaJavoblari formalar={k.forms!} />}
             <KontaktBlok k={k} />
+            {holat.talimPipelineId && d.pipelineId === holat.talimPipelineId && (
+              <JarayonPanel dealId={d.id} stageRole={(bosqich?.role ?? null) as Parameters<typeof JarayonPanel>[0]['stageRole']} responsibleSeatId={d.responsibleSeatId} onOzgardi={yukla} />
+            )}
             <KompaniyaBlok k={k} qiymat={qoralama.companyId} yozaOladi={yozaOladi} onChange={(companyId) => setQoralama({ ...qoralama, companyId })} />
             <Tovarlar dealId={d.id} items={k.items} yozaOladi={yozaOladi && !sinx} onOzgardi={yukla} />
           </aside>

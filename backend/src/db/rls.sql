@@ -59,6 +59,7 @@ DECLARE
     'company', 'crm_loss_reason', 'crm_setting', 'crm_saved_filter', 'crm_form', 'crm_inbox',
     'crm_automation', 'crm_automation_run', 'crm_goal', 'crm_product', 'deal_item',
     'crm_activity', 'crm_dashboard',
+    'crm_stage_history', 'crm_group', 'crm_trial', 'crm_ad_spend', 'crm_saved_report',
     'simulyator_ssenariy', 'simulyator_mashq',
     'meta_oauth_session', 'meta_page_connection', 'meta_leadgen_event', 'meta_app_config', 'make_lead_intake',
     'meta_form_setting', 'meta_capi_config', 'meta_capi_rule', 'meta_capi_event',
