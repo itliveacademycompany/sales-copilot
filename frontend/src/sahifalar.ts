@@ -112,6 +112,7 @@ export const MANZIL_SAHIFA: Record<string, { oldindanYukla: () => void }> = {
   '/crm/lid-xulosalari': SAHIFA.crmIlova,
   '/crm/lid-hisobotlari': SAHIFA.crmIlova,
   '/crm/guruhlar': SAHIFA.crmIlova,
+  '/crm/dars-jadvali': SAHIFA.crmIlova,
   '/crm/ogohlantirishlar': SAHIFA.alerts,
   '/crm/vazifalar': SAHIFA.crmIlova,
   '/crm/sozlamalar': SAHIFA.crmIlova,

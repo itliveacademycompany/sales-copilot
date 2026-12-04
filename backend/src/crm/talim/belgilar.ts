@@ -145,7 +145,7 @@ export const TALIM_MAYDONLARI = [
       'Vibe coding',
     ],
   },
-  { kalit: 'kunlar', code: 'oqish_kunlari', label: "O'qish kunlari", type: 'select', options: ['Juft', 'Toq'] },
+  { kalit: 'kunlar', code: 'oqish_kunlari', label: "O'qish kunlari", type: 'select', options: ['Dush / Chor / Jum', 'Sesh / Pay / Shan'] },
   { kalit: 'vaqt', code: 'oqish_vaqti', label: "O'qish vaqti", type: 'select', options: OQISH_VAQTLARI },
   {
     kalit: 'etiroz',
@@ -163,16 +163,22 @@ export const MAYDON_GURUHI = "O'quv markazi";
 export const PROBNIY_NATIJALARI = ['dars_sotildi', 'oylab_koradi', 'rad'] as const;
 export const DARS_NATIJALARI = ['kurs_sotildi', 'oylab_koradi', 'rad'] as const;
 
-/** Guruh holati: qo'lda qo'yiladiganlar; "Kam qoldi"/"To'ldi" — avtomatik. */
-export const GURUH_HOLATLARI = ['rejada', 'qabul_ochiq', 'boshlandi', 'bekor'] as const;
+/**
+ * Guruh holati: qo'lda qo'yiladiganlar; "Kam qoldi"/"To'ldi" — avtomatik.
+ * `yopildi` va `bekor` — guruh tugagan: dars jadvalida blok bo'shaydi.
+ */
+export const GURUH_HOLATLARI = ['rejada', 'qabul_ochiq', 'boshlandi', 'yopildi', 'bekor'] as const;
 export type GuruhHolati = (typeof GURUH_HOLATLARI)[number] | 'kam_qoldi' | 'toldi';
+export const YOPIQ_HOLATLAR = ['yopildi', 'bekor'] as const;
 
 /**
- * Samarali holat: boshlangan va bekor qilingan o'zgarmaydi; aks holda sig'im
- * to'lsa — "To'ldi", bo'sh o'rin ≤ 2 bo'lsa — "Kam qoldi".
+ * Samarali holat: yopilgan/bekor qilingan va boshlangan o'zgarmaydi; ochilish
+ * sanasi yetib kelgan guruh — "Boshlandi"; aks holda sig'im to'lsa — "To'ldi",
+ * bo'sh o'rin ≤ 2 bo'lsa — "Kam qoldi".
  */
-export function samaraliHolat(status: string, sigim: number, yozilgan: number): GuruhHolati {
-  if (status === 'boshlandi' || status === 'bekor') return status;
+export function samaraliHolat(status: string, sigim: number, yozilgan: number, sanaYetdi = false): GuruhHolati {
+  if (status === 'boshlandi' || status === 'bekor' || status === 'yopildi') return status;
+  if (sanaYetdi) return 'boshlandi';
   const bosh = sigim - yozilgan;
   if (bosh <= 0) return 'toldi';
   if (bosh <= 2) return 'kam_qoldi';
@@ -189,3 +195,42 @@ export const YOSH_GURUHLARI: { kod: string; min: number; max: number }[] = [
   { kod: '25–34', min: 25, max: 34 },
   { kod: '35+', min: 35, max: 200 },
 ];
+
+// ─── Dars jadvali ────────────────────────────────────────────────────────────
+
+/** Dars jadvalidagi 6 ta vaqt sloti (boshlanishi "O'qish vaqti" variantiga mos). */
+export const DARS_SLOTLARI = [
+  { boshi: '08:30', oxiri: '10:00' },
+  { boshi: '10:00', oxiri: '11:30' },
+  { boshi: '14:00', oxiri: '15:30' },
+  { boshi: '15:30', oxiri: '17:00' },
+  { boshi: '17:00', oxiri: '18:30' },
+  { boshi: '18:30', oxiri: '20:00' },
+] as const;
+export const slotNomi = (i: number): string => `${DARS_SLOTLARI[i]!.boshi} - ${DARS_SLOTLARI[i]!.oxiri}`;
+
+/** Kun guruhlari: Dush/Chor/Jum (toq) va Sesh/Pay/Shan (juft). */
+export const KUN_GURUHLARI = [
+  { kod: 'dcj', nomi: 'Dush / Chor / Jum' },
+  { kod: 'spsh', nomi: 'Sesh / Pay / Shan' },
+] as const;
+export type KunGuruhi = (typeof KUN_GURUHLARI)[number]['kod'];
+
+/** "O'qish kunlari" varianti matnidan kun guruhi (eski "Toq"/"Juft" ham taniladi). */
+export function kunGuruhi(label: string | null | undefined): KunGuruhi | null {
+  if (!label) return null;
+  const l = label.toLowerCase();
+  if (/dush|chor|jum|\btoq\b/.test(l)) return 'dcj';
+  if (/sesh|pay|shan|\bjuft\b/.test(l)) return 'spsh';
+  return null;
+}
+
+/** "O'qish vaqti" varianti ("17:00") → slot indeksi (0…5) yoki null. */
+export function slotIndeksi(label: string | null | undefined): number | null {
+  if (!label) return null;
+  const m = label.match(/(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  const vaqt = `${m[1]!.padStart(2, '0')}:${m[2]}`;
+  const i = DARS_SLOTLARI.findIndex((s) => s.boshi === vaqt);
+  return i < 0 ? null : i;
+}

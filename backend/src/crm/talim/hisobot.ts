@@ -105,7 +105,7 @@ export async function kpi(tx: Tx, k: Kontekst) {
     kechikkan: { qiymat: n(h?.kechikkan), oldingi: null, ozgarish: null },
     cpl: kartа(n(x.reklamali_lid) ? Math.round((sarfi / n(x.reklamali_lid)) * 100) / 100 : null, n(x.reklamali_lid_old) ? Math.round((sarfiOld / n(x.reklamali_lid_old)) * 100) / 100 : null),
     cac: kartа(n(x.reklamali_tolov) ? Math.round((sarfi / n(x.reklamali_tolov)) * 100) / 100 : null, n(x.reklamali_tolov_old) ? Math.round((sarfiOld / n(x.reklamali_tolov_old)) * 100) / 100 : null),
-    boshOrinlar: { qiymat: g.qatorlar.filter((x) => !['boshlandi', 'bekor'].includes(x.holat)).reduce((a, x) => a + Math.max(0, x.boshOrin), 0), oldingi: null, ozgarish: null },
+    boshOrinlar: { qiymat: g.qatorlar.filter((x) => !['boshlandi', 'bekor', 'yopildi'].includes(x.holat)).reduce((a, x) => a + Math.max(0, x.boshOrin), 0), oldingi: null, ozgarish: null },
     sarf: { joriy: sarfi, oldingi: sarfiOld, valyuta: k.s.valyuta },
     /** Kartani bosganda qaysi metrika ro'yxati ochiladi. */
     drill: {
@@ -296,7 +296,7 @@ export async function ustozlar(tx: Tx, k: Kontekst) {
   const g = await guruhlarHisoboti(tx, k);
   const guruhBoyicha = new Map<string | null, { guruh: number; oquvchi: number; sigim: number }>();
   for (const x of g.qatorlar) {
-    if (x.holat === 'bekor') continue;
+    if (x.holat === 'bekor' || x.holat === 'yopildi') continue;
     const v = guruhBoyicha.get(x.teacherSeatId) ?? { guruh: 0, oquvchi: 0, sigim: 0 };
     v.guruh += 1;
     v.oquvchi += x.yozilgan;
@@ -451,9 +451,15 @@ async function guruhlarniHisobla(tx: Tx, k: Kontekst) {
     status: string;
     responsible_seat_id: string | null;
     note: string | null;
+    branch_id: string | null;
+    room: number | null;
+    audience: string | null;
+    dars: string | null;
+    probniy: string | null;
     yozilgan: number;
     qiziqqan: number;
     yetti_kunda: boolean;
+    boshlandi: boolean;
   }>(
     tx,
     sql`with tolagan as (
@@ -469,14 +475,15 @@ async function guruhlarniHisobla(tx: Tx, k: Kontekst) {
           group by 1, 2, 3
         )
         select g.id, g.name, g.course, g.teacher_seat_id, g.days, g.time, g.start_date::text, g.capacity, g.status,
-          g.responsible_seat_id, g.note,
+          g.responsible_seat_id, g.note, g.branch_id, g.room, g.audience, g.dars, g.probniy,
           coalesce(t.soni, 0) as yozilgan,
           coalesce((select sum(q.soni) from qiziq q
             where q.kurs is not distinct from g.course
               and (g.days is null or q.kunlar = g.days)
               and (g.time is null or q.soat = g.time)), 0)::int as qiziqqan,
           (g.start_date is not null and g.start_date >= (now() at time zone ${k.tz})::date
-            and g.start_date < (now() at time zone ${k.tz})::date + 7) as yetti_kunda
+            and g.start_date < (now() at time zone ${k.tz})::date + 7) as yetti_kunda,
+          (g.start_date is not null and g.start_date <= (now() at time zone ${k.tz})::date) as boshlandi
         from crm_group g
         left join tolagan t on t.group_id = g.id
         where g.archived_at is null ${ustozDoira}
@@ -497,9 +504,14 @@ async function guruhlarniHisobla(tx: Tx, k: Kontekst) {
       qiziqqan: n(r.qiziqqan),
       boshOrin: n(r.capacity) - yozilgan,
       status: r.status,
-      holat: samaraliHolat(r.status, n(r.capacity), yozilgan),
+      holat: samaraliHolat(r.status, n(r.capacity), yozilgan, Boolean(r.start_date && r.boshlandi)),
       responsibleSeatId: r.responsible_seat_id,
       note: r.note,
+      branchId: r.branch_id,
+      room: r.room,
+      audience: r.audience,
+      dars: r.dars,
+      probniy: r.probniy,
       yettiKunda: Boolean(r.yetti_kunda),
     };
   });

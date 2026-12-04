@@ -50,6 +50,29 @@ export const crmStageHistory = pgTable(
 );
 
 /**
+ * Filial (masalan, "Sayxun filiali", "Stomatologiya filiali"). Dars jadvali
+ * filial bo'yicha ko'riladi; `shortName` — jadval sarlavhasida ("Dars jadvali · Stoma").
+ */
+export const crmBranch = pgTable(
+  'crm_branch',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => business.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    shortName: text('short_name').notNull(),
+    /** Xonalar soni (jadval ustunlari): 1-xona … N-xona. */
+    rooms: integer('rooms').notNull().default(7),
+    sort: integer('sort').notNull().default(0),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('crm_branch_business_idx').on(t.businessId, t.sort)],
+);
+
+/**
  * Ochilayotgan guruhlar. Faqat rahbar yaratadi va ustoz/sanani belgilaydi.
  * `status` — qo'lda qo'yiladigan holat (`rejada`, `qabul_ochiq`, `boshlandi`,
  * `bekor`); "Kam qoldi" va "To'ldi" bo'sh o'ringa qarab AVTOMATIK chiqadi
@@ -75,12 +98,20 @@ export const crmGroup = pgTable(
     status: text('status').notNull().default('rejada'),
     responsibleSeatId: uuid('responsible_seat_id').references(() => seat.id, { onDelete: 'set null' }),
     note: text('note'),
+    /** Dars jadvali: filial, xona (1…N), kimga ("1-kurs talabalari"), dars va probniy qiymatlari. */
+    branchId: uuid('branch_id').references(() => crmBranch.id, { onDelete: 'set null' }),
+    room: integer('room'),
+    audience: text('audience'),
+    dars: text('dars'),
+    probniy: text('probniy'),
+    /** Guruh yopilgan/bekor qilingan payt — jadvalda blok shu oydan keyin bo'shaydi. */
+    closedAt: timestamp('closed_at', { withTimezone: true }),
     createdBy: uuid('created_by').references(() => appUser.id, { onDelete: 'set null' }),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('crm_group_business_idx').on(t.businessId, t.startDate)],
+  (t) => [index('crm_group_business_idx').on(t.businessId, t.startDate), index('crm_group_branch_idx').on(t.businessId, t.branchId)],
 );
 
 /**

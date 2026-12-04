@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { withTenant } from '../../db/index.js';
 import { crmTrial, deal, seat } from '../../db/schema/index.js';
 import { filtrSxemasi, kontekstniOl } from '../../crm/talim/dvigatel.js';
-import { guruhKirish, guruhlarQisqa, guruhniYangila, guruhYarat } from '../../crm/talim/guruh.js';
+import { filialKirish, filiallar, filialniYangila, filialYarat, guruhKirish, guruhlarQisqa, guruhniYangila, guruhYarat } from '../../crm/talim/guruh.js';
+import { darsJadvali, guruhKartasi, jadvalSorovi } from '../../crm/talim/jadval.js';
 import { drill, drillSxemasi, guruhlarHisoboti, hammasi, pivot, pivotSxemasi } from '../../crm/talim/hisobot.js';
 import {
   bitimJarayoni,
@@ -77,10 +78,11 @@ export function registerCrmTalimRoutes(app: FastifyInstance): void {
     const businessId = req.business!.businessId;
     return withTenant(businessId, async (tx) => {
       const s = await talimSozlamasi(tx);
-      const [xodimlar, guruhlar, niqob] = await Promise.all([
+      const [xodimlar, guruhlar, niqob, fil] = await Promise.all([
         tx.select({ id: seat.id, name: seat.displayName, roles: seat.crmRoles, isActive: seat.isActive }).from(seat).orderBy(asc(seat.displayName)),
         guruhlarQisqa(tx),
         rahbarmi(req) ? metaTokenNiqobi(tx) : Promise.resolve(null),
+        filiallar(tx),
       ]);
       return {
         yoqilgan: Boolean(s.pipelineId),
@@ -95,6 +97,7 @@ export function registerCrmTalimRoutes(app: FastifyInstance): void {
         },
         xodimlar,
         guruhlar,
+        filiallar: fil,
       };
     });
   });
@@ -283,6 +286,41 @@ export function registerCrmTalimRoutes(app: FastifyInstance): void {
         .limit(1000);
       return { items: r };
     });
+  });
+
+  // ─── Dars jadvali va filiallar ─────────────────────────────────────────────
+
+  /** Dars jadvali (filial × oy): guruhlar bloklarga o'zi tushadi; har bir CRM xodimi ko'radi. */
+  app.get(`${BASE}/talim/jadval`, guard, async (req) => {
+    doira(req);
+    const q = jadvalSorovi.parse(req.query);
+    return bajar(() => withTenant(req.business!.businessId, (tx) => darsJadvali(tx, q)));
+  });
+
+  app.get(`${BASE}/talim/filiallar`, guard, async (req) => {
+    doira(req);
+    return { items: await withTenant(req.business!.businessId, (tx) => filiallar(tx)) };
+  });
+
+  app.post(`${BASE}/talim/filiallar`, rahbar, async (req, reply) => {
+    const k = filialKirish.parse(req.body);
+    const id = await withTenant(req.business!.businessId, (tx) => filialYarat(tx, req.business!.businessId, k));
+    reply.status(201);
+    return { id };
+  });
+
+  app.patch(`${BASE}/talim/filiallar/:id`, rahbar, async (req) => {
+    const { id } = idParam.parse(req.params);
+    const k = filialKirish.partial().extend({ archived: z.boolean().optional() }).parse(req.body);
+    await bajar(() => withTenant(req.business!.businessId, (tx) => filialniYangila(tx, id, k)));
+    return { ok: true };
+  });
+
+  /** Guruh kartasi (jadvaldagi blok bosilganda ochiladi). */
+  app.get(`${BASE}/talim/guruhlar/:id`, guard, async (req) => {
+    doira(req);
+    const { id } = idParam.parse(req.params);
+    return bajar(() => withTenant(req.business!.businessId, (tx) => guruhKartasi(tx, id)));
   });
 
   // ─── Guruhlar ──────────────────────────────────────────────────────────────

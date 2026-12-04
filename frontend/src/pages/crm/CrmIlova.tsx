@@ -27,6 +27,8 @@ import './crm-ilova-2.css';
 const Mashq = lazy(() => import('./Mashq').then((m) => ({ default: m.Mashq })));
 const LidHisobotlari = lazy(() => import('./hisobot/LidHisobotlari').then((m) => ({ default: m.LidHisobotlari })));
 const GuruhlarSahifasi = lazy(() => import('./hisobot/Guruhlar').then((m) => ({ default: m.GuruhlarSahifasi })));
+const GuruhKarta = lazy(() => import('./hisobot/GuruhKarta').then((m) => ({ default: m.GuruhKarta })));
+const DarsJadvaliSahifasi = lazy(() => import('./hisobot/DarsJadvali').then((m) => ({ default: m.DarsJadvaliSahifasi })));
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -115,6 +117,8 @@ export function CrmIlova() {
             <Route path="simulyator" element={<Mashq />} />
             <Route path="lid-hisobotlari" element={<LidHisobotlari />} />
             <Route path="guruhlar" element={<GuruhlarSahifasi />} />
+            <Route path="guruhlar/:id" element={<GuruhKarta />} />
+            <Route path="dars-jadvali" element={<DarsJadvaliSahifasi />} />
             <Route path="simulyator/eski" element={<Simulyator />} />
             <Route path="simulyator/mashq/:id" element={<SimulyatorNatija />} />
             {/* Metasell'dagi Lid xulosalari: yo'qotilgan lidlar AI tahlili va qayta tiriltirish */}

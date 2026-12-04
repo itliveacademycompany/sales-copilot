@@ -1,12 +1,12 @@
 import { Archive, CalendarDays, Check, Pencil, Plus, UsersRound, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../../api';
-import { Oyna } from '../../../crm/Oyna';
 import { useCrm } from '../../../crm/malumot';
 import { GURUH_HOLATI_NOMI, nomlarYasa, PROBNIY_NATIJA_NOMI, useTalimHolat, type GuruhQator, type Nomlar, type TalimHolat } from '../../../crm/talim';
 import { useT } from '../../../i18n';
 import { DrillCtx, DrillOyna, HisobotJadvali, Son, type Ustun } from './umumiy';
+import { GuruhOyna } from './GuruhOyna';
 import './lid-hisobot.css';
 
 /**
@@ -66,7 +66,22 @@ function GuruhlarRoyxati({ th, nomlar, onOzgardi }: { th: TalimHolat; nomlar: No
     void yukla();
   }, [yukla]);
   const ustunlar: Ustun<GuruhQator>[] = [
-    { kalit: 'nomi', nom: t('Guruh'), qiymat: (r) => r.nomi, matn: true, render: (r) => <>{r.nomi}{r.yettiKunda && <span className="lh-belgi tez">{t('7 kun ichida')}</span>}</> },
+    {
+      kalit: 'nomi',
+      nom: t('Guruh'),
+      qiymat: (r) => r.nomi,
+      matn: true,
+      render: (r) => (
+        <>
+          <Link to={`/crm/guruhlar/${r.id}`} className="lh-havola">
+            {r.nomi}
+          </Link>
+          {r.yettiKunda && <span className="lh-belgi tez">{t('7 kun ichida')}</span>}
+        </>
+      ),
+    },
+    { kalit: 'filial', nom: t('Filial'), qiymat: (r) => th.filiallar.find((x) => x.id === r.branchId)?.shortName ?? '—' },
+    { kalit: 'xona', nom: t('Xona'), qiymat: (r) => (r.room ? `${r.room}-xona` : '—') },
     { kalit: 'kurs', nom: t('Kurs'), qiymat: (r) => nomlar.variant('kurs', r.course) },
     { kalit: 'ustoz', nom: t('Ustoz'), qiymat: (r) => nomlar.seat(r.teacherSeatId) },
     { kalit: 'kunlar', nom: t('Kunlar'), qiymat: (r) => (r.days ? nomlar.variant('kunlar', r.days) : '—') },
@@ -134,108 +149,6 @@ function GuruhlarRoyxati({ th, nomlar, onOzgardi }: { th: TalimHolat; nomlar: No
         />
       )}
     </section>
-  );
-}
-
-function GuruhOyna({ th, nomlar, guruh, onYop, onSaqlandi }: { th: TalimHolat; nomlar: Nomlar; guruh: GuruhQator | null; onYop: () => void; onSaqlandi: () => Promise<void> }) {
-  const { base } = useCrm();
-  const t = useT();
-  const [f, setF] = useState({
-    name: guruh?.nomi ?? '',
-    course: guruh?.course ?? '',
-    teacherSeatId: guruh?.teacherSeatId ?? '',
-    days: guruh?.days ?? '',
-    time: guruh?.time ?? '',
-    startDate: guruh?.startDate ?? '',
-    capacity: String(guruh?.capacity ?? 12),
-    status: (guruh?.status ?? 'rejada') as string,
-    responsibleSeatId: guruh?.responsibleSeatId ?? '',
-    note: guruh?.note ?? '',
-  });
-  const [xato, setXato] = useState<string | null>(null);
-  const ustozlar = th.xodimlar.filter((x) => x.roles.includes('ustoz'));
-  const variant = (k: 'kurs' | 'kunlar' | 'vaqt') => nomlar.maydon(k)?.options ?? [];
-  const yubor = async (e: FormEvent) => {
-    e.preventDefault();
-    setXato(null);
-    const tana = {
-      name: f.name,
-      course: f.course || null,
-      teacherSeatId: f.teacherSeatId || null,
-      days: f.days || null,
-      time: f.time || null,
-      startDate: f.startDate || null,
-      capacity: Number(f.capacity),
-      status: f.status,
-      responsibleSeatId: f.responsibleSeatId || null,
-      note: f.note || null,
-    };
-    try {
-      if (guruh) await api.patch(`${base}/talim/guruhlar/${guruh.id}`, tana);
-      else await api.post(`${base}/talim/guruhlar`, tana);
-      await onSaqlandi();
-    } catch (er) {
-      setXato(er instanceof ApiError ? t(er.message) : String(er));
-    }
-  };
-  const tanla = (kalit: keyof typeof f, nom: string, variantlar: { id: string; label: string }[]) => (
-    <label className="maydon-blok">
-      <span>{t(nom)}</span>
-      <select className="input" value={f[kalit]} onChange={(e) => setF({ ...f, [kalit]: e.target.value })}>
-        <option value="">{t('— tanlanmagan —')}</option>
-        {variantlar.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-  return (
-    <Oyna
-      sarlavha={guruh ? t('Guruhni tahrirlash') : t('Yangi guruh')}
-      onYop={onYop}
-      onSubmit={yubor}
-      past={
-        <>
-          <button type="button" className="btn ikkinchi" onClick={onYop}>
-            {t('Bekor qilish')}
-          </button>
-          <button type="submit" className="btn">
-            {t('Saqlash')}
-          </button>
-        </>
-      }
-    >
-      <label className="maydon-blok">
-        <span>{t('Guruh nomi')}</span>
-        <input className="input" required maxLength={120} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-      </label>
-      {tanla('course', 'Kurs', variant('kurs'))}
-      {tanla('teacherSeatId', 'Ustoz', (ustozlar.length ? ustozlar : th.xodimlar).map((x) => ({ id: x.id, label: x.name })))}
-      {tanla('days', "O'qish kunlari", variant('kunlar'))}
-      {tanla('time', "O'qish vaqti", variant('vaqt'))}
-      <label className="maydon-blok">
-        <span>{t('Boshlanish sanasi')}</span>
-        <input className="input" type="date" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} />
-      </label>
-      <label className="maydon-blok">
-        <span>{t("Sig'im (o'quvchilar soni)")}</span>
-        <input className="input" type="number" min={1} max={500} required value={f.capacity} onChange={(e) => setF({ ...f, capacity: e.target.value })} />
-      </label>
-      {tanla(
-        'status',
-        'Holat',
-        (['rejada', 'qabul_ochiq', 'boshlandi', 'bekor'] as const).map((s) => ({ id: s, label: t(GURUH_HOLATI_NOMI[s]) })),
-      )}
-      <p className="lh-izoh">{t('«Kam qoldi» va «To‘ldi» — bo‘sh o‘ringa qarab avtomatik chiqadi.')}</p>
-      {tanla('responsibleSeatId', "Mas'ul operator", th.xodimlar.filter((x) => x.isActive).map((x) => ({ id: x.id, label: x.name })))}
-      <label className="maydon-blok">
-        <span>{t('Izoh')}</span>
-        <textarea className="input" rows={2} maxLength={2000} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
-      </label>
-      {xato && <div className="xato-qator">{xato}</div>}
-    </Oyna>
   );
 }
 

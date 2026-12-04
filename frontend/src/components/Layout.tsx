@@ -10,6 +10,7 @@ import {
   FileText,
   Funnel,
   GraduationCap,
+  CalendarRange,
   ChartColumnBig,
   Headset,
   ListChecks,
@@ -243,6 +244,7 @@ export function Layout() {
                   ilgari menyuda yo'q edi, faqat manzil orqali ochilardi */}
               {/* O'quv markazi: bitta sahifadagi lid hisobotlari (KPI, voronka, operator/ustoz, reklama, pivot) va guruhlar */}
               {(talim || crmSozlaydi) && item('/crm/lid-hisobotlari', <ChartColumnBig />, 'Lid hisobotlari')}
+              {talim && item('/crm/dars-jadvali', <CalendarRange />, 'Dars jadvali')}
               {talim && item('/crm/guruhlar', <GraduationCap />, 'Guruhlar')}
               {item('/crm/voronka-tahlili', <Funnel />, 'Voronka tahlili')}
               {rahbar && item('/crm/analitika', <ChartNoAxesColumnIncreasing />, 'Analitika')}

@@ -29,6 +29,16 @@ export interface GuruhQisqa {
   startDate: string | null;
   status: string;
   teacherSeatId: string | null;
+  branchId?: string | null;
+  room?: number | null;
+}
+
+export interface Filial {
+  id: string;
+  name: string;
+  shortName: string;
+  rooms: number;
+  sort: number;
 }
 
 export interface TalimHolat {
@@ -44,6 +54,7 @@ export interface TalimHolat {
   };
   xodimlar: TalimXodim[];
   guruhlar: GuruhQisqa[];
+  filiallar: Filial[];
 }
 
 export const METRIKALAR = [
@@ -286,9 +297,14 @@ export interface GuruhQator {
   qiziqqan: number;
   boshOrin: number;
   status: string;
-  holat: 'rejada' | 'qabul_ochiq' | 'kam_qoldi' | 'toldi' | 'boshlandi' | 'bekor';
+  holat: 'rejada' | 'qabul_ochiq' | 'kam_qoldi' | 'toldi' | 'boshlandi' | 'yopildi' | 'bekor';
   responsibleSeatId: string | null;
   note: string | null;
+  branchId: string | null;
+  room: number | null;
+  audience: string | null;
+  dars: string | null;
+  probniy: string | null;
   yettiKunda: boolean;
 }
 
@@ -298,6 +314,7 @@ export const GURUH_HOLATI_NOMI: Record<GuruhQator['holat'], string> = {
   kam_qoldi: 'Kam qoldi',
   toldi: "To'ldi",
   boshlandi: 'Boshlandi',
+  yopildi: 'Yopildi',
   bekor: "Bekor / ko'chirildi",
 };
 
@@ -454,4 +471,79 @@ export function isoDan(kiritma: string): string | null {
   if (!kiritma) return null;
   const d = new Date(kiritma);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+// ─── Dars jadvali (backend `belgilar.ts` bilan bir xil) ──────────────────────
+
+export const DARS_SLOTLARI = [
+  { boshi: '08:30', oxiri: '10:00' },
+  { boshi: '10:00', oxiri: '11:30' },
+  { boshi: '14:00', oxiri: '15:30' },
+  { boshi: '15:30', oxiri: '17:00' },
+  { boshi: '17:00', oxiri: '18:30' },
+  { boshi: '18:30', oxiri: '20:00' },
+] as const;
+export const slotNomi = (i: number): string => `${DARS_SLOTLARI[i]!.boshi} - ${DARS_SLOTLARI[i]!.oxiri}`;
+
+export type KunGuruhi = 'dcj' | 'spsh';
+export const KUN_GURUHLARI: { kod: KunGuruhi; nomi: string }[] = [
+  { kod: 'dcj', nomi: 'Dush / Chor / Jum' },
+  { kod: 'spsh', nomi: 'Sesh / Pay / Shan' },
+];
+
+export function kunGuruhi(label: string | null | undefined): KunGuruhi | null {
+  if (!label) return null;
+  const l = label.toLowerCase();
+  if (/dush|chor|jum|\btoq\b/.test(l)) return 'dcj';
+  if (/sesh|pay|shan|\bjuft\b/.test(l)) return 'spsh';
+  return null;
+}
+
+export function slotIndeksi(label: string | null | undefined): number | null {
+  const m = label?.match(/(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  const v = `${m[1]!.padStart(2, '0')}:${m[2]}`;
+  const i = DARS_SLOTLARI.findIndex((x) => x.boshi === v);
+  return i < 0 ? null : i;
+}
+
+export interface JadvalBlok {
+  groupId: string;
+  nomi: string;
+  kun: KunGuruhi;
+  slot: number;
+  xona: number;
+  holat: 'Faol' | 'Rejada';
+  sana: string | null;
+  kurs: string | null;
+  ustoz: string | null;
+  kimga: string | null;
+  dars: string | null;
+  probniy: string | null;
+  r: number;
+  f: number;
+  rang: 'rejada' | 'teng' | 'kam' | 'kop' | 'bosh';
+}
+
+export interface DarsJadvali {
+  filiallar: Filial[];
+  filial: Filial | null;
+  oy: string;
+  bugun: string;
+  slotlar: string[];
+  bloklar: JadvalBlok[];
+  rejada: { groupId: string; sana: string; qoldi: number; kun: string; vaqt: string; xona: number | null; kurs: string | null; kimga: string | null; ustoz: string | null }[];
+  joylashmagan: { groupId: string; nomi: string; sabab: string }[];
+  jami: {
+    kunlar: Record<KunGuruhi, Record<string, { r: number; f: number }>>;
+    xonalar: Record<string, { r: number; f: number; foiz: number | null }>;
+    umumiy: { r: number; f: number; foiz: number | null };
+  } | null;
+}
+
+/** "2026-12-15" → "15.12.2026". */
+export function sanaDMY(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}.${m}.${y}`;
 }

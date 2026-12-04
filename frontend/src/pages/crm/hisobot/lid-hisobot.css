@@ -138,3 +138,16 @@
 
 /* Probniylar jadvali (ustoz kuni) */
 .lh-kun-sarlavha { font-size: 13px; font-weight: 700; margin: 6px 0 2px; color: var(--text-secondary); }
+
+/* Guruh oynasi — ikki ustunli forma */
+.lh-guruh-forma { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.lh-guruh-forma .keng { grid-column: 1 / -1; }
+@media (max-width: 640px) { .lh-guruh-forma { grid-template-columns: minmax(0, 1fr); } }
+.lh-havola { color: var(--ia-text); font-weight: 600; text-decoration: none; }
+.lh-havola:hover { text-decoration: underline; }
+
+/* Guruh kartasi */
+.lh-karta-tor { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 18px; }
+.lh-karta-maydon { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lh-karta-maydon span { font-size: 12px; color: var(--text-secondary); }
+.lh-karta-maydon b { font-size: 14px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }

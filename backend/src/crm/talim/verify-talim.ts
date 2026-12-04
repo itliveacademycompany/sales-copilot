@@ -7,6 +7,8 @@ import { appUser, crmField, crmInbox, crmStage, crmStageHistory, deal } from '..
 import { buildApp } from '../../http/app.js';
 import { kunlikMatn } from './kunlik.js';
 import { metaSarfiniSinxronla } from './reklama.js';
+import { darsJadvali } from './jadval.js';
+import { withTenant } from '../../db/index.js';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -154,9 +156,9 @@ async function main(): Promise<void> {
       return r.j.id as string;
     };
     const kurs = (l: string) => ({ [maydonlar.kurs!]: V('kurs', l) });
-    const D1 = await lid('D1 Ali', op1, { ...kurs('Dasturlash'), [maydonlar.manba!]: V('manba', 'Target'), [maydonlar.kunlar!]: V('kunlar', 'Juft'), [maydonlar.vaqt!]: V('vaqt', '14:00'), [maydonlar.yosh!]: 17 }, '+998901110001');
-    const D2 = await lid('D2 Vali', op1, { ...kurs("Sun'iy intellekt"), [maydonlar.manba!]: V('manba', 'Target'), [maydonlar.kunlar!]: V('kunlar', 'Toq'), [maydonlar.vaqt!]: V('vaqt', '10:00'), [maydonlar.yosh!]: 22 }, '+998901110002');
-    const D3 = await lid('D3 Gani', op1, { ...kurs('Dasturlash'), [maydonlar.manba!]: V('manba', 'Instagram'), [maydonlar.kunlar!]: V('kunlar', 'Juft'), [maydonlar.vaqt!]: V('vaqt', '14:00') }, '+998901110003');
+    const D1 = await lid('D1 Ali', op1, { ...kurs('Dasturlash'), [maydonlar.manba!]: V('manba', 'Target'), [maydonlar.kunlar!]: V('kunlar', 'Sesh / Pay / Shan'), [maydonlar.vaqt!]: V('vaqt', '14:00'), [maydonlar.yosh!]: 17 }, '+998901110001');
+    const D2 = await lid('D2 Vali', op1, { ...kurs("Sun'iy intellekt"), [maydonlar.manba!]: V('manba', 'Target'), [maydonlar.kunlar!]: V('kunlar', 'Dush / Chor / Jum'), [maydonlar.vaqt!]: V('vaqt', '10:00'), [maydonlar.yosh!]: 22 }, '+998901110002');
+    const D3 = await lid('D3 Gani', op1, { ...kurs('Dasturlash'), [maydonlar.manba!]: V('manba', 'Instagram'), [maydonlar.kunlar!]: V('kunlar', 'Sesh / Pay / Shan'), [maydonlar.vaqt!]: V('vaqt', '14:00') }, '+998901110003');
     const D4 = await lid('D4 Sobir', op2, { ...kurs('Kiberxavfsizlik'), [maydonlar.manba!]: V('manba', 'Instagram'), [maydonlar.etiroz!]: V('etiroz', 'Qimmat') }, '+998901110004');
     const D5 = await lid('D5 Nodir', op2, { ...kurs('Kiberxavfsizlik'), [maydonlar.manba!]: V('manba', 'Instagram'), [maydonlar.etiroz!]: V('etiroz', 'Qimmat') }, '+998901110005');
     const D6 = await lid('D6 Ozod', op2, { ...kurs('Dasturlash'), [maydonlar.manba!]: V('manba', 'Instagram'), [maydonlar.etiroz!]: V('etiroz', 'Dars yoqmadi') }, '+998901110006');
@@ -205,7 +207,7 @@ async function main(): Promise<void> {
     check("natija → «Darsni eslatish kerak»", d1.stageId === B('dars_eslatish'));
     check('rol trigger: sotuvchi bosqichi → mas\'ul sotuvchiga o\'tdi', d1.responsibleSeatId === sot1);
     // Guruh (rahbar)
-    const g1 = await api('POST', '/talim/guruhlar', { name: 'Dasturlash-1', course: V('kurs', 'Dasturlash'), teacherSeatId: ust2, days: V('kunlar', 'Juft'), time: V('vaqt', '14:00'), startDate: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10), capacity: 3, status: 'qabul_ochiq', responsibleSeatId: sot1 });
+    const g1 = await api('POST', '/talim/guruhlar', { name: 'Dasturlash-1', course: V('kurs', 'Dasturlash'), teacherSeatId: ust2, days: V('kunlar', 'Sesh / Pay / Shan'), time: V('vaqt', '14:00'), startDate: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10), capacity: 3, status: 'qabul_ochiq', responsibleSeatId: sot1 });
     check('guruh yaratildi', g1.kod === 201, g1.body);
     check('lid guruhga biriktirildi', (await api('PATCH', `/deals/${D1}/jarayon`, { groupId: g1.j.id })).kod === 200);
     check('guruh ustozi → lidning asosiy ustozi', (await bitim(D1)).asosiyUstozSeatId === ust2);
@@ -336,7 +338,7 @@ async function main(): Promise<void> {
     teng("guruh holati avtomatik «Kam qoldi»", gr.holat, 'kam_qoldi');
     teng('guruh: 7 kun ichida boshlanadi', gr.yettiKunda, true);
     const ochish = h.j.guruhlar.ochishKerak as J[];
-    check("«Qaysi guruhni ochish kerak»: Sun'iy intellekt / Toq / 10:00", ochish.some((x) => x.kurs === V('kurs', "Sun'iy intellekt") && x.kunlar === V('kunlar', 'Toq') && x.soat === V('vaqt', '10:00')), JSON.stringify(ochish));
+    check("«Qaysi guruhni ochish kerak»: Sun'iy intellekt / Toq / 10:00", ochish.some((x) => x.kurs === V('kurs', "Sun'iy intellekt") && x.kunlar === V('kunlar', 'Dush / Chor / Jum') && x.soat === V('vaqt', '10:00')), JSON.stringify(ochish));
 
     const bug = h.j.bugungi as J[];
     const bo1 = bug.find((x) => x.seatId === op1);
@@ -488,6 +490,59 @@ async function main(): Promise<void> {
     await api('PATCH', `/talim/guruhlar/${gr.id}`, { capacity: 1 });
     const g2 = await api('GET', '/talim/guruhlar');
     teng("sig'im to'lganda — «To'ldi»", (g2.j.qatorlar as J[])[0]?.holat, 'toldi');
+
+    // ═══ J: DARS JADVALI ═══
+    console.log('— J: dars jadvali —');
+    const kunOffset = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const sayxun = (await api('POST', '/talim/filiallar', { name: 'Sayxun filiali', shortName: 'Sayxun', rooms: 7, sort: 0 })).j.id as string;
+    const stoma = (await api('POST', '/talim/filiallar', { name: 'Stomatologiya filiali', shortName: 'Stoma', rooms: 7, sort: 1 })).j.id as string;
+    check('ikki filial yaratildi', Boolean(sayxun && stoma));
+    const dcj = V('kunlar', 'Dush / Chor / Jum');
+    const spsh = V('kunlar', 'Sesh / Pay / Shan');
+    const gA = await api('POST', '/talim/guruhlar', { name: 'Stoma A', branchId: stoma, room: 3, course: V('kurs', 'Dasturlash'), teacherSeatId: ust2, audience: '1-kurs talabalari', days: dcj, time: V('vaqt', '17:00'), startDate: kunOffset(-10), capacity: 2, status: 'qabul_ochiq', dars: '12', probniy: '3' });
+    check('A guruh (Stoma, 3-xona, Dush/Chor/Jum 17:00) yaratildi', gA.kod === 201, gA.body);
+    await api('PATCH', `/deals/${D1}/jarayon`, { groupId: gA.j.id });
+    const band = await api('POST', '/talim/guruhlar', { name: 'Stoma B', branchId: stoma, room: 3, course: V('kurs', 'Kiberxavfsizlik'), days: dcj, time: V('vaqt', '17:00'), capacity: 5 });
+    teng('band blok — 409 va aniq xabar', [band.kod, band.j?.detail ?? band.j?.title], [409, '3-xona, Dush / Chor / Jum 17:00 - 18:30 band — Dasturlash, Jasur ustoz']);
+    const gC = await api('POST', '/talim/guruhlar', { name: 'Stoma C', branchId: stoma, room: 1, course: V('kurs', 'Kiberxavfsizlik'), teacherSeatId: ust1, audience: '2-kurs', days: spsh, time: V('vaqt', '08:30'), startDate: kunOffset(5), capacity: 10, status: 'rejada' });
+    check('C guruh (rejada, 5 kundan keyin)', gC.kod === 201, gC.body);
+    const gD = await api('POST', '/talim/guruhlar', { name: 'Sayxun D', branchId: sayxun, room: 1, course: V('kurs', 'Dasturlash'), days: spsh, time: V('vaqt', '08:30'), startDate: kunOffset(-1), capacity: 4 });
+    check("boshqa filialdagi o'sha blok — band emas", gD.kod === 201, gD.body);
+    const gE = await api('POST', '/talim/guruhlar', { name: 'Stoma xonasiz', branchId: stoma, capacity: 4 });
+    check('xonasiz guruh ham saqlanadi', gE.kod === 201);
+    check("xona filial xonalaridan ko'p — 400", (await api('POST', '/talim/guruhlar', { name: 'x', branchId: stoma, room: 9, capacity: 3 })).kod === 400);
+
+    const j1 = await api('GET', `/talim/jadval?filial=${stoma}`);
+    check('jadval: 200', j1.kod === 200, j1.body.slice(0, 200));
+    teng('jadval: Stoma, 2 ta blok', [j1.j.filial.shortName, (j1.j.bloklar as J[]).length], ['Stoma', 2]);
+    const bA = (j1.j.bloklar as J[]).find((x) => x.groupId === gA.j.id)!;
+    teng('A blok joyi: Dush/Chor/Jum, 17:00 (5-slot), 3-xona', [bA.kun, bA.slot, bA.xona], ['dcj', 4, 3]);
+    teng('A blok: Faol, R=2, F=1 → «Fakt < Reja»', [bA.holat, bA.r, bA.f, bA.rang], ['Faol', 2, 1, 'kam']);
+    teng('A blok: kurs, ustoz, kimga, dars, probniy', [bA.kurs, bA.ustoz, bA.kimga, bA.dars, bA.probniy], ['Dasturlash', 'Jasur ustoz', '1-kurs talabalari', '12', '3']);
+    const bC = (j1.j.bloklar as J[]).find((x) => x.groupId === gC.j.id)!;
+    teng("C blok: Rejada (sana kelmagan), binafsha", [bC.holat, bC.rang, bC.kun, bC.slot, bC.xona], ['Rejada', 'rejada', 'spsh', 0, 1]);
+    teng('Jami — Dush/Chor/Jum, 3-xona: R 2 · F 1', j1.j.jami.kunlar.dcj['3'], { r: 2, f: 1 });
+    teng('Jami — Sesh/Pay/Shan, 1-xona: R 10 · F 0', j1.j.jami.kunlar.spsh['1'], { r: 10, f: 0 });
+    teng("O'quvchi (umumiy): R 12 · F 1, bajarilish 8.3%", j1.j.jami.umumiy, { r: 12, f: 1, foiz: 8.3 });
+    teng('Bajarilish: 3-xona 50%, 2-xona R=0 → yo‘q', [j1.j.jami.xonalar['3'].foiz, j1.j.jami.xonalar['2'].foiz], [50, null]);
+    teng('Rejadagi panel: C, qoldi 5 kun', (j1.j.rejada as J[]).map((x) => [x.kurs, x.qoldi, x.kun, x.vaqt, x.xona, x.kimga]), [['Kiberxavfsizlik', 5, 'Sesh / Pay / Shan', '08:30 - 10:00', 1, '2-kurs']]);
+    check("joylashmagan: xonasiz guruh sababi bilan", (j1.j.joylashmagan as J[]).some((x) => x.groupId === gE.j.id && x.sabab === 'Xona tanlanmagan'));
+    const j2 = await api('GET', `/talim/jadval?filial=${sayxun}`);
+    teng('Sayxun filiali: faqat D guruh', (j2.j.bloklar as J[]).map((x) => x.groupId), [gD.j.id]);
+    const j3 = await api('GET', `/talim/jadval?filial=${stoma}&oy=2020-01`);
+    teng("2020-yanvar: guruhlar hali ochilmagan — blok yo'q", (j3.j.bloklar as J[]).length, 0);
+    const kelajak = await withTenant(businessId, (tx) => darsJadvali(tx, { filial: stoma }, new Date(Date.now() + 6 * 86_400_000)));
+    teng('6 kundan keyin: C guruh avtomatik «Faol», paneldan chiqadi', [kelajak.bloklar.find((x) => x.groupId === gC.j.id)?.holat, kelajak.rejada.length], ['Faol', 0]);
+    const karta = await api('GET', `/talim/guruhlar/${gA.j.id}`);
+    teng('guruh kartasi: o‘quvchilar va fakt', [karta.j.fakt, (karta.j.lidlar as J[]).map((x) => x.id)], [1, [D1]]);
+    check("xonalar sonini band xonadan kamaytirib bo'lmaydi — 409", (await api('PATCH', `/talim/filiallar/${stoma}`, { rooms: 2 })).kod === 409);
+    // Guruh yopilsa — blok bo'shaydi va yangi guruh joylasha oladi
+    check('A guruh yopildi', (await api('PATCH', `/talim/guruhlar/${gA.j.id}`, { status: 'yopildi' })).kod === 200);
+    const j4 = await api('GET', `/talim/jadval?filial=${stoma}`);
+    check('yopilgan guruh bloki bo‘shadi', !(j4.j.bloklar as J[]).some((x) => x.groupId === gA.j.id));
+    check("bo'shagan blokka yangi guruh", (await api('POST', '/talim/guruhlar', { name: 'Stoma B', branchId: stoma, room: 3, course: V('kurs', 'Kiberxavfsizlik'), days: dcj, time: V('vaqt', '17:00'), capacity: 5 })).kod === 201);
+    check("operator jadvalni ko'radi", (await so(op1c, 'GET', `/talim/jadval?filial=${stoma}`)).kod === 200);
+    check('operator filial yarata olmaydi — 403', (await so(op1c, 'POST', '/talim/filiallar', { name: 'x', shortName: 'x' })).kod === 403);
   } finally {
     await app.close();
     server.close();

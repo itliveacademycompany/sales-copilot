@@ -92,10 +92,26 @@ async function main(): Promise<void> {
 
     // Guruhlar
     const keyin = (kun: number) => new Date(Date.now() + kun * 86_400_000).toISOString().slice(0, 10);
-    await api('POST', '/talim/guruhlar', { name: 'Dasturlash — dekabr', course: V('kurs', 'Dasturlash'), teacherSeatId: ust[1], days: V('kunlar', 'Juft'), time: V('vaqt', '14:00'), startDate: keyin(4), capacity: 12, status: 'qabul_ochiq', responsibleSeatId: sot[0] });
-    await api('POST', '/talim/guruhlar', { name: 'IT kids junior — 2', course: V('kurs', 'IT kids junior (6–8)'), teacherSeatId: ust[0], days: V('kunlar', 'Toq'), time: V('vaqt', '10:00'), startDate: keyin(10), capacity: 8, status: 'qabul_ochiq', responsibleSeatId: sot[1] });
-    await api('POST', '/talim/guruhlar', { name: 'Kiberxavfsizlik — 1', course: V('kurs', 'Kiberxavfsizlik'), teacherSeatId: ust[1], days: V('kunlar', 'Toq'), time: V('vaqt', '18:00'), startDate: keyin(20), capacity: 10, status: 'rejada', responsibleSeatId: sot[0] });
-    await api('POST', '/talim/guruhlar', { name: 'Kompyuter savodxonligi — 5', course: V('kurs', 'Kompyuter savodxonligi'), teacherSeatId: ust[0], days: V('kunlar', 'Juft'), time: V('vaqt', '09:00'), startDate: keyin(-6), capacity: 10, status: 'boshlandi', responsibleSeatId: sot[1] });
+    // Filiallar va guruhlar (dars jadvali bloklari)
+    const sayxun = (await api<{ id: string }>('POST', '/talim/filiallar', { name: 'Sayxun filiali', shortName: 'Sayxun', rooms: 7, sort: 0 })).id;
+    const stoma = (await api<{ id: string }>('POST', '/talim/filiallar', { name: 'Stomatologiya filiali', shortName: 'Stoma', rooms: 7, sort: 1 })).id;
+    // Stoma fanlari — "Kurs" maydoniga qo'shiladi
+    const kursMaydon = (maydonlar as unknown as { id: string; options: { id: string; label: string }[] }[]).find((x) => x.id === M.kurs)!;
+    await api('PATCH', `/crm-fields/${M.kurs}`, { options: [...kursMaydon.options, { label: 'Biologiya' }, { label: 'Anatomiya' }, { label: 'Kimyo' }] });
+    const yangiKurslar = (await withoutTenantIsolation('seed: kurs variantlari', (tx) => tx.execute(sql`select options from crm_field where id = ${M.kurs}`))) as unknown as { options: { id: string; label: string }[] }[];
+    const K = (l: string) => yangiKurslar[0]!.options.find((o) => o.label === l)!.id;
+    const DCJ = V('kunlar', 'Dush / Chor / Jum');
+    const SPSH = V('kunlar', 'Sesh / Pay / Shan');
+    const G = (o: Record<string, unknown>) => api('POST', '/talim/guruhlar', o);
+    await G({ name: 'Dasturlash — dekabr', branchId: sayxun, room: 2, course: V('kurs', 'Dasturlash'), teacherSeatId: ust[1], audience: '14–18 yosh', days: SPSH, time: V('vaqt', '14:00'), startDate: keyin(4), capacity: 12, status: 'qabul_ochiq', responsibleSeatId: sot[0], dars: '0', probniy: '6' });
+    await G({ name: 'IT kids junior — 2', branchId: sayxun, room: 1, course: V('kurs', 'IT kids junior (6–8)'), teacherSeatId: ust[0], audience: '6–8 yosh', days: DCJ, time: V('vaqt', '10:00'), startDate: keyin(-20), capacity: 8, status: 'boshlandi', responsibleSeatId: sot[1], dars: '9', probniy: '2' });
+    await G({ name: 'Kiberxavfsizlik — 1', branchId: sayxun, room: 4, course: V('kurs', 'Kiberxavfsizlik'), teacherSeatId: ust[1], audience: 'Talabalar', days: DCJ, time: V('vaqt', '18:30'), startDate: keyin(20), capacity: 10, status: 'rejada', responsibleSeatId: sot[0] });
+    await G({ name: 'Kompyuter savodxonligi — 5', branchId: sayxun, room: 3, course: V('kurs', 'Kompyuter savodxonligi'), teacherSeatId: ust[0], audience: 'Kattalar', days: SPSH, time: V('vaqt', '08:30'), startDate: keyin(-30), capacity: 10, status: 'boshlandi', responsibleSeatId: sot[1], dars: '12', probniy: '1' });
+    await G({ name: "Sun'iy intellekt — 3", branchId: sayxun, room: 5, course: V('kurs', "Sun'iy intellekt"), teacherSeatId: ust[1], audience: '18+', days: DCJ, time: V('vaqt', '17:00'), startDate: keyin(-14), capacity: 6, status: 'boshlandi', responsibleSeatId: sot[0], dars: '6', probniy: '3' });
+    await G({ name: 'Biologiya — A', branchId: stoma, room: 3, course: K('Biologiya'), teacherSeatId: ust[0], audience: '1-kurs talabalari', days: DCJ, time: V('vaqt', '17:00'), startDate: keyin(-25), capacity: 12, status: 'boshlandi', dars: '10', probniy: '2' });
+    await G({ name: 'Anatomiya — B', branchId: stoma, room: 3, course: K('Anatomiya'), teacherSeatId: ust[1], audience: '1-kurs talabalari', days: SPSH, time: V('vaqt', '15:30'), startDate: keyin(11), capacity: 10, status: 'rejada' });
+    await G({ name: 'Kimyo — 1', branchId: stoma, room: 1, course: K('Kimyo'), teacherSeatId: ust[0], audience: 'Abituriyentlar', days: DCJ, time: V('vaqt', '08:30'), startDate: keyin(-40), capacity: 8, status: 'boshlandi', dars: '15', probniy: '0' });
+    await G({ name: 'Anatomiya — 2-kurs', branchId: stoma, room: 6, course: K('Anatomiya'), teacherSeatId: ust[1], audience: '2-kurs talabalari', days: SPSH, time: V('vaqt', '18:30'), startDate: keyin(3), capacity: 9, status: 'rejada' });
     const guruhlar = await api<{ qatorlar: { id: string; course: string; days: string; time: string }[] }>('GET', '/talim/guruhlar');
 
     const ISMLAR = ['Aziz', 'Dilshod', 'Madina', 'Shahzoda', 'Jahongir', 'Nilufar', 'Otabek', 'Gulnoza', 'Sardor', 'Malika', 'Bekzod', 'Zarina', 'Ulugbek', 'Kamola', 'Javohir', 'Sevara', 'Asadbek', 'Dildora', 'Islom', 'Muslima'];
@@ -114,7 +130,7 @@ async function main(): Promise<void> {
         [M.manba!]: V('manba', manba),
         [M.hudud!]: V('hudud', tanla(HUDUDLAR)),
         [M.kasb!]: V('kasb', tanla(KASBLAR)),
-        [M.kunlar!]: V('kunlar', tanla(['Juft', 'Toq'])),
+        [M.kunlar!]: V('kunlar', tanla(['Dush / Chor / Jum', 'Sesh / Pay / Shan'])),
         [M.vaqt!]: V('vaqt', tanla(VAQTLAR)),
         [M.yosh!]: kurs.startsWith('IT kids') ? 6 + Math.floor(tasodif() * 3) : 14 + Math.floor(tasodif() * 20),
       };
@@ -203,6 +219,19 @@ async function main(): Promise<void> {
       await tx.execute(sql`update crm_stage_history h set changed_at = h.changed_at + (x.rn * interval '9 hours')
         from (select id, row_number() over (partition by deal_id order by changed_at) - 1 as rn from crm_stage_history where business_id = ${businessId}) x
         where x.id = h.id and h.business_id = ${businessId} and h.changed_at + (x.rn * interval '9 hours') < now()`);
+    });
+
+    // Stoma guruhlariga ham o'quvchi (to'lagan lidlar) — jadvalda ranglar ko'rinsin:
+    // Biologiya (R 12) → 5 ta "Fakt < Reja", Kimyo (R 8) → 9 ta "Fakt > Reja", IT kids (R 8) → 8 ta "Reja = Fakt"
+    await withoutTenantIsolation("seed: guruhlarga o'quvchi", async (tx) => {
+      const biriktir = (nom: string, n: number) => tx.execute(sql`
+        update deal set group_id = (select id from crm_group where business_id = ${businessId} and name = ${nom})
+        where id in (select d.id from deal d join crm_stage s on s.id = d.stage_id
+          where d.business_id = ${businessId} and s.kind = 'won' and d.group_id is null and d.deleted_at is null order by d.created_at limit ${n})`);
+      await biriktir('Biologiya — A', 5);
+      await biriktir('Kimyo — 1', 9);
+      await tx.execute(sql`update deal set group_id = null where business_id = ${businessId} and group_id = (select id from crm_group where business_id = ${businessId} and name = 'IT kids junior — 2')`);
+      await biriktir('IT kids junior — 2', 8);
     });
 
     // Reklama sarfi: oxirgi 45 kun, har kampaniya/reklama
