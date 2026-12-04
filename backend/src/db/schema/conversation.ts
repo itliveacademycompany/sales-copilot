@@ -191,6 +191,8 @@ export const conversation = pgTable(
       t.startedAt,
     ),
     index('conversation_seat_idx').on(t.businessId, t.seatId, t.startedAt),
+    /** Lid hisobotlari: lidga birinchi qo'ng'iroq (kontakt bo'yicha). */
+    index('conversation_contact_idx').on(t.businessId, t.contactId, t.startedAt),
     index('conversation_status_idx').on(t.businessId, t.status),
     /** Xodim bog'langanda kutayotgan qo'ng'iroqlarni topish. */
     index('conversation_external_user_idx').on(t.businessId, t.externalSource, t.externalUserId),

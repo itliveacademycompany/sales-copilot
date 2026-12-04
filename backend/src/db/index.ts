@@ -110,6 +110,17 @@ export async function withTenant<T>(
 }
 
 /**
+ * Tranzaksiya ichidagi o'zgarishlar KIM nomidan bo'layotganini bazaga aytadi
+ * (`app.user_id`, faqat shu tranzaksiya uchun). Triggerlar (masalan, bitim
+ * bosqich tarixi — `crm_stage_history.changed_by`) shuni o'qiydi. Fon ishlari
+ * (avtomatika, sinxron) chaqirmaydi — u yerda muallif NULL.
+ */
+export async function foydalanuvchiniBelgila(tx: Tx, userId: string | null | undefined): Promise<void> {
+  if (!userId || !UUID_RE.test(userId)) return;
+  await tx.execute(sql`select set_config('app.user_id', ${userId}, true)`);
+}
+
+/**
  * RLS ni chetlab o'tadigan operatsiyalar: cron ishlari (tunda barcha
  * bizneslarga hisobot), super-admin paneli, ro'yxatdan o'tish
  * (biznes hali mavjud emas — kontekst ham yo'q).

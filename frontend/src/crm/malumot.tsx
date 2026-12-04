@@ -18,6 +18,10 @@ export interface Bosqich {
   color: string;
   kind: BosqichTuri;
   sort: number;
+  /** O'quv markazi: bosqichdagi mas'ul roli (operator → sotuvchi → ustoz). */
+  role?: string | null;
+  /** Hisobot belgisi (nomdan mustaqil): yangi, qongiroq, … tolov, rad, sifatsiz. */
+  milestone?: string | null;
 }
 
 export interface Voronka {
@@ -99,6 +103,8 @@ export interface CrmHolat {
   fields: Maydon[];
   /** Ichki CRM ga sinxronlanayotgan tashqi CRM nomi ("amoCRM") yoki null. */
   externalSync?: string | null;
+  /** O'quv markazi moduli yoqilgan bo'lsa — uning voronkasi (lid hisobotlari, guruhlar, probniy). */
+  talimPipelineId?: string | null;
 }
 
 export interface BitimKartasi {

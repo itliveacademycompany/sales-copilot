@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Tx } from '../db/index.js';
+import { foydalanuvchiniBelgila, type Tx } from '../db/index.js';
 import {
   analysis,
   appUser,
@@ -25,6 +25,7 @@ import { kontaktTelefoni } from '../integrations/crm/lidlar.js';
 import { bosqichRangi, MAYDON_TURLARI, SHABLONLAR, variantlar, type BosqichTuri, type Shablon } from './shablon.js';
 import { radSabablariniBoshla, sozlamaniBoshla, sozlamaniOl, sozlamaniSaqla } from './sozlama.js';
 import { tashqiSinxronmi } from './tashqi.js';
+import { BELGILAR, ROLLAR } from './talim/belgilar.js';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -47,8 +48,21 @@ export interface CrmDoira {
   seatId: string | null;
 }
 
+/**
+ * "O'zimniki" — men hozirgi mas'ul YOKI o'quv markazi jarayonidagi
+ * rollardan birida (operator, sotuvchi, probniy/asosiy ustoz) turibman.
+ * Lid operatordan sotuvchiga o'tgach ham operator o'z natijasini ko'radi.
+ */
 export function korishSharti(d: CrmDoira): SQL | undefined {
-  return d.korish === 'own' ? eq(deal.responsibleSeatId, d.seatId ?? '00000000-0000-0000-0000-000000000000') : undefined;
+  if (d.korish !== 'own') return undefined;
+  const s = d.seatId ?? '00000000-0000-0000-0000-000000000000';
+  return or(
+    eq(deal.responsibleSeatId, s),
+    eq(deal.operatorSeatId, s),
+    eq(deal.sotuvchiSeatId, s),
+    eq(deal.probniyUstozSeatId, s),
+    eq(deal.asosiyUstozSeatId, s),
+  );
 }
 
 // ─── Yoqish (shablon) ────────────────────────────────────────────────────────
@@ -143,7 +157,7 @@ export async function tuzilma(tx: Tx) {
       .where(isNull(crmPipeline.archivedAt))
       .orderBy(asc(crmPipeline.sort), asc(crmPipeline.createdAt)),
     tx
-      .select({ id: crmStage.id, pipelineId: crmStage.pipelineId, name: crmStage.name, color: crmStage.color, kind: crmStage.kind, sort: crmStage.sort })
+      .select({ id: crmStage.id, pipelineId: crmStage.pipelineId, name: crmStage.name, color: crmStage.color, kind: crmStage.kind, sort: crmStage.sort, role: crmStage.role, milestone: crmStage.milestone })
       .from(crmStage)
       .orderBy(asc(crmStage.sort)),
     tx
@@ -342,6 +356,7 @@ export async function bitimYarat(
   const k = p.kirish;
   const b = await bosqichniOl(tx, k.stageId);
   if (!b || b.pipelineId !== k.pipelineId) throw new CrmXatosi('yaroqsiz', 'Bosqich shu voronkaga tegishli emas');
+  await foydalanuvchiniBelgila(tx, p.userId);
 
   // Menejer faqat o'ziga yarata oladi
   const masul = p.doira.yozish === 'own' ? p.doira.seatId : (k.responsibleSeatId ?? p.doira.seatId);
@@ -474,6 +489,7 @@ export async function bitimniYangila(
   const d = await bitimniOl(tx, p.id, p.doira);
   yozaOladimi(d, p.doira);
   const k = p.kirish;
+  await foydalanuvchiniBelgila(tx, p.userId);
   if (d.version !== k.version) {
     throw new CrmXatosi('ziddiyat', "Bitimni boshqa foydalanuvchi o'zgartirdi — sahifani yangilab, qayta urinib ko'ring");
   }
@@ -583,6 +599,7 @@ export async function bitimniKochir(
   const d = await bitimniOl(tx, p.id, p.doira);
   yozaOladimi(d, p.doira);
   if (d.stageId === p.kirish.stageId) return;
+  await foydalanuvchiniBelgila(tx, p.userId);
   await tashqiTekshir(tx, d);
   const [eski, yangi] = await Promise.all([bosqichniOl(tx, d.stageId), bosqichniOl(tx, p.kirish.stageId)]);
   if (!yangi) throw new CrmXatosi('yaroqsiz', 'Bosqich topilmadi');
@@ -1274,6 +1291,9 @@ export const bosqichlarKirish = z
       name: z.string().trim().min(1, 'Bosqich nomini kiriting').max(100),
       color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       kind: z.enum(['open', 'won', 'lost']),
+      /** O'quv markazi: bosqichdagi mas'ul roli va hisobot belgisi (`crm/talim/belgilar.ts`). */
+      role: z.enum(ROLLAR).nullable().optional(),
+      milestone: z.enum(BELGILAR).nullable().optional(),
     }),
   )
   .min(2)
@@ -1343,12 +1363,23 @@ export async function bosqichlarniSaqla(
   for (const [i, x] of b.entries()) {
     const color = x.color ?? bosqichRangi(x.kind, i);
     if (x.id) {
-      await tx.update(crmStage).set({ name: x.name, kind: x.kind, color, sort: i, updatedAt: new Date() }).where(eq(crmStage.id, x.id));
+      await tx
+        .update(crmStage)
+        .set({
+          name: x.name,
+          kind: x.kind,
+          color,
+          sort: i,
+          ...(x.role !== undefined ? { role: x.role } : {}),
+          ...(x.milestone !== undefined ? { milestone: x.milestone } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(crmStage.id, x.id));
       birinchi ??= x.id;
     } else {
       const [s] = await tx
         .insert(crmStage)
-        .values({ businessId: p.businessId, pipelineId: p.pipelineId, name: x.name, kind: x.kind, color, sort: i })
+        .values({ businessId: p.businessId, pipelineId: p.pipelineId, name: x.name, kind: x.kind, color, sort: i, role: x.role ?? null, milestone: x.milestone ?? null })
         .returning({ id: crmStage.id });
       birinchi ??= s!.id;
       if (x.key) kalitlar.set(x.key, s!.id);

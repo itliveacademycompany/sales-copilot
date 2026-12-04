@@ -260,6 +260,34 @@
       "when": 1794660569781,
       "tag": "0036_make_lead_intake",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794746969781,
+      "tag": "0037_meta_form_capi",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796377116861,
+      "tag": "0038_talim_hisobot",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796379951676,
+      "tag": "0039_conversation_contact_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796381896200,
+      "tag": "0040_dars_jadvali",
+      "breakpoints": true
     }
   ]
 }

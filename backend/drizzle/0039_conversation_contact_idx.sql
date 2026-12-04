@@ -1,0 +1,1 @@
+CREATE INDEX "conversation_contact_idx" ON "conversation" USING btree ("business_id","contact_id","started_at");

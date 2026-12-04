@@ -1,0 +1,125 @@
+/* ═══ Dars jadvali — Google Sheets shablonining aniq nusxasi (`dj-` prefiksi) ═══
+ * O'lchamlar Excel'dan: ustun kengligi (belgi) → px, qator balandligi pt → px (×4/3).
+ * Shrift o'lchamlari: 15pt = 20px, 12pt = 16px, 11pt = 15px, 10pt ≈ 13px, 9pt = 12px, 8pt ≈ 11px.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,700;1,400;1,700&display=swap');
+
+.dj-sahifa { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.dj-boshqaruv { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.dj-boshqaruv .tab-qator { flex-wrap: wrap; }
+.dj-ogoh { font-size: 13px; }
+.dj-ogoh ul { margin: 6px 0 0; padding-left: 18px; }
+.dj-ogoh a { color: var(--ia-text); font-weight: 600; }
+
+/* Varaq: jadval chapda, panel o'ngda — bitta gorizontal aylantirish */
+.dj-varaq {
+  font-family: 'Montserrat', system-ui, sans-serif;
+  color: #1f2937;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: var(--neu-out-sm, 0 2px 10px rgba(0, 0, 0, 0.08));
+  overflow: auto;
+  max-height: calc(100vh - 170px);
+  position: relative;
+}
+.dj-ichki { display: flex; align-items: flex-start; width: max-content; }
+
+.dj-jadval, .dj-panel { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-family: inherit; }
+.dj-jadval td, .dj-jadval th, .dj-panel td, .dj-panel th {
+  padding: 0 4px;
+  height: 25px;
+  font-size: 12px;
+  line-height: 1.15;
+  vertical-align: middle;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 0;
+  box-sizing: border-box;
+}
+
+/* Ajratuvchi tor ustunlar va qatorlar */
+.dj-ajr { background: #dde3ea; padding: 0 !important; }
+.dj-ajr-qator td { height: 13px !important; padding: 0 !important; background: #fff; }
+
+/* 1-qator: sarlavha, oy, legenda */
+.dj-r1 td { height: 45px; }
+.dj-sarlavha { text-align: left !important; font-size: 20px !important; font-weight: 700; color: #1e3a5f; padding-left: 8px !important; }
+.dj-oy { background: #2f5d8a; color: #fff; font-weight: 700; font-size: 15px !important; padding: 0 !important; }
+.dj-oy select { appearance: none; -webkit-appearance: none; border: 0; border-radius: 0; margin: 0; display: block; box-sizing: border-box; width: 100%; height: 45px; padding: 0 22px 0 10px; text-align: center; text-align-last: center; cursor: pointer; color: #fff; font: inherit; font-weight: 700; background-color: transparent;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23fff'/%3E%3C/svg%3E") no-repeat right 8px center; }
+.dj-oy select option { color: #1f2937; background: #fff; font-weight: 500; }
+.dj-oy select:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.dj-legenda { display: flex; gap: 8px; align-items: center; height: 100%; padding: 0 8px; }
+.dj-chip { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 4px; white-space: nowrap; }
+.dj-chip.teng { background: #d9f2e3; color: #1e6b3a; }
+.dj-chip.kam { background: #fff4cc; color: #8a6100; }
+.dj-chip.kop { background: #fbe0e0; color: #a12c2c; }
+.dj-chip.rejada { background: #ede7f6; color: #5b3e96; }
+
+/* 2–3-qatorlar: O'quvchi (Reja · Fakt), Bajarilish */
+.dj-xulosa td { background: #f3f5f8; height: 26px; font-size: 13px; font-weight: 700; }
+.dj-xulosa .dj-yorliq { text-align: left; color: #5b6575; font-size: 12px; font-weight: 700; padding-left: 8px; }
+.dj-xulosa .dj-r { color: #1e3a5f; }
+.dj-xulosa .dj-f { color: #2f5d8a; }
+.dj-xulosa .dj-jami-rf { color: #1e3a5f; }
+
+/* 4-qator: sarlavha */
+.dj-sarlavha-qator th { background: #1e3a5f; color: #fff; font-weight: 700; font-size: 13px; height: 34px; }
+
+/* Kun ustuni (vertikal), vaqt ustuni */
+.dj-kun { color: #fff; font-weight: 700; font-size: 15px !important; padding: 0 !important; }
+.dj-kun.dcj { background: #1e3a5f; }
+.dj-kun.spsh { background: #34506f; }
+.dj-kun span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.dj-vaqt { background: #e6ecf3; color: #1e3a5f; font-weight: 700; font-size: 13px !important; border-bottom: 2px solid #8a94a6 !important; }
+
+/* Yorliq ustuni */
+.dj-yorliq-ustun { background: #f3f5f8; color: #5b6575; font-size: 11px !important; text-align: left !important; padding-left: 6px !important; }
+.dj-yorliq-ustun.q { font-weight: 700; }
+.dj-oxirgi td.dj-yorliq-ustun { border-bottom: 2px solid #8a94a6; }
+
+/* Guruh bloki: 6 qator × 2 ustun */
+.dj-b { background: #fff; color: #1f2937; border-right: 1px solid #d5dae1 !important; border-bottom: 1px solid #d5dae1 !important; }
+.dj-b.chap { border-left: 2px solid #8a94a6 !important; }
+.dj-b.past { border-bottom: 2px solid #8a94a6 !important; }
+.dj-b.bor { cursor: pointer; }
+.dj-b.bosh-blok { cursor: default; }
+.dj-b.bosh-blok.qoshsa { cursor: copy; }
+.dj-b.holat-q { font-size: 11px; font-weight: 700; color: #5b6575; }
+.dj-b.sana-q { font-size: 11px; color: #5b6575; }
+.dj-b.kurs { font-weight: 700; font-size: 12px; }
+.dj-b.rf { font-weight: 700; font-size: 12px; }
+.dj-b.teng { background: #d9f2e3; }
+.dj-b.kam { background: #fff4cc; }
+.dj-b.kop { background: #fbe0e0; }
+.dj-b.rejada { background: #ede7f6; color: #5b3e96 !important; font-weight: 700; font-style: italic; }
+.dj-blok-hover .dj-b { filter: brightness(0.96); }
+
+/* Jami qatori */
+.dj-jami td { background: #2f5d8a; color: #fff; font-weight: 700; height: 29px; font-size: 13px; }
+.dj-jami .dj-jami-yorliq { text-align: left; font-size: 12px; padding-left: 8px; }
+
+/* Qotirilgan joy (Excel: E5) — sarlavha qatorlari tepada, kun/vaqt/yorliq chapda */
+.dj-jadval .dj-st { position: sticky; z-index: 2; }
+.dj-jadval .dj-sl { position: sticky; z-index: 1; }
+.dj-jadval .dj-st.dj-sl { z-index: 3; }
+
+/* ═══ O'ng panel: Rejadagi guruhlar ═══ */
+.dj-panel-qobiq { padding-left: 0; }
+.dj-panel td, .dj-panel th { font-size: 12px; }
+.dj-panel-sarlavha td { height: 45px; background: #ede7f6; color: #5b3e96; font-weight: 700; font-size: 16px !important; text-align: left !important; padding-left: 10px !important; }
+.dj-panel-izoh td { height: 52px; font-style: italic; font-size: 11px !important; color: #5b6575; text-align: left !important; white-space: normal !important; padding: 0 10px !important; }
+.dj-panel-bosh th { background: #5b3e96; color: #fff; font-weight: 700; height: 34px; }
+.dj-panel-qator td { background: #f7f4fc; color: #1f2937; cursor: pointer; border-bottom: 1px solid #fff; }
+.dj-panel-qator.yaqin td { background: #fff4cc; }
+.dj-panel-qator.otdi td { background: #fde2cc; }
+.dj-panel-qator td.q { font-weight: 700; }
+.dj-panel-qator:hover td { filter: brightness(0.97); }
+.dj-panel-bosh-matn td { color: #5b6575; font-style: italic; background: #f7f4fc; height: 32px; }
+
+@media print {
+  .dj-boshqaruv, .dj-ogoh { display: none; }
+  .dj-varaq { max-height: none; overflow: visible; box-shadow: none; }
+}

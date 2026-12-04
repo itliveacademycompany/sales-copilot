@@ -75,6 +75,12 @@ import { bajar, BASE, doira, idParam, sahifa, yozishDoirasi } from '../crm-yorda
  *   /api/v1/public/forms/:slug                — ochiq forma (kirishsiz)
  */
 
+/** Sozlamani brauzerga: shifrlangan Meta tokeni (hatto shifrlangan holda ham) chiqmaydi. */
+function ochiqSozlama<T extends { talimMeta?: unknown }>(s: T): Omit<T, 'talimMeta'> {
+  const { talimMeta: _yashirin, ...qolgan } = s;
+  return qolgan;
+}
+
 export function registerCrmBoshqaruvRoutes(app: FastifyInstance): void {
   const guard = { preHandler: [requireBusiness] };
   const sozlama = { preHandler: [requireBusiness, requirePermission('business:write')] };
@@ -83,13 +89,13 @@ export function registerCrmBoshqaruvRoutes(app: FastifyInstance): void {
 
   app.get(`${BASE}/crm-app/settings`, guard, async (req) => {
     doira(req);
-    return withTenant(req.business!.businessId, (tx) => sozlamaniOl(tx));
+    return ochiqSozlama(await withTenant(req.business!.businessId, (tx) => sozlamaniOl(tx)));
   });
 
   app.patch(`${BASE}/crm-app/settings`, sozlama, async (req) => {
     const k = sozlamaYangilash.parse(req.body);
     const businessId = req.business!.businessId;
-    return bajar(() => withTenant(businessId, (tx) => sozlamaniSaqla(tx, businessId, k)));
+    return ochiqSozlama(await bajar(() => withTenant(businessId, (tx) => sozlamaniSaqla(tx, businessId, k))));
   });
 
   app.get(`${BASE}/crm-app/loss-reasons`, guard, async (req) => {

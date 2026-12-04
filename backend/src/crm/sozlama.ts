@@ -63,6 +63,14 @@ export const sozlamaSxemasi = z.object({
   stageHints: z.record(z.string().uuid(), z.string().max(1000)).default({}),
   /** Lid kartasidagi maydon guruhlari tartibi (bo'sh guruh ham bo'lishi mumkin). */
   fieldGroups: z.array(z.string().max(60)).max(50).default([]),
+  /**
+   * O'quv markazi moduli sozlamasi (`crm/talim/sozlama.ts` o'z sxemasi bilan
+   * o'qiydi). Bu yerda faqat saqlanib qolishi uchun — boshqa sozlama
+   * saqlanganda yo'qolmasin.
+   */
+  talim: z.record(z.string(), z.unknown()).default({}),
+  /** Meta reklama sarfi tokeni (shifrlangan, `crm/talim/reklama.ts`) — saqlanib qolishi uchun. */
+  talimMeta: z.unknown().optional(),
 });
 
 export type CrmSozlama = z.infer<typeof sozlamaSxemasi>;

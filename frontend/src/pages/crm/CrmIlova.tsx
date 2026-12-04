@@ -4,7 +4,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useAuth } from '../../auth';
 import { CrmKontekst, useCrm, type CrmHolat, type Seat } from '../../crm/malumot';
-import { menyuVoronkalariniYangila, voronkaYuklovchisi } from '../../crm/voronkalar';
+import { menyuTaliminiYangila, menyuVoronkalariniYangila, voronkaYuklovchisi } from '../../crm/voronkalar';
 import { useT } from '../../i18n';
 import { SAHIFA } from '../../sahifalar';
 import { BitimKarta } from './BitimKarta';
@@ -25,6 +25,10 @@ import './crm-ilova-2.css';
 
 // Mashq (AI mijoz moduli, ~80 KB) — faqat Simulyator ochilganda yuklanadi
 const Mashq = lazy(() => import('./Mashq').then((m) => ({ default: m.Mashq })));
+const LidHisobotlari = lazy(() => import('./hisobot/LidHisobotlari').then((m) => ({ default: m.LidHisobotlari })));
+const GuruhlarSahifasi = lazy(() => import('./hisobot/Guruhlar').then((m) => ({ default: m.GuruhlarSahifasi })));
+const GuruhKarta = lazy(() => import('./hisobot/GuruhKarta').then((m) => ({ default: m.GuruhKarta })));
+const DarsJadvaliSahifasi = lazy(() => import('./hisobot/DarsJadvali').then((m) => ({ default: m.DarsJadvaliSahifasi })));
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -56,6 +60,7 @@ export function CrmIlova() {
       const h = await api.get<CrmHolat>(`${base}/crm-app`);
       setHolat(h);
       menyuVoronkalariniYangila(h.enabled ? h.pipelines.map((p) => ({ id: p.id, name: p.name, isMain: p.isMain, external: Boolean(p.external) })) : []);
+      menyuTaliminiYangila(Boolean(h.enabled && h.talimPipelineId));
       setXato(null);
     } catch (e) {
       setXato(e instanceof ApiError ? t(e.message) : t("Ma'lumotni yuklab bo'lmadi"));
@@ -110,6 +115,10 @@ export function CrmIlova() {
             <Route path="ai-chat" element={<SAHIFA.aiChat />} />
             {/* AI mijoz bilan mashq (Mijoz-AI moduli); eski simulyator tarixi — /eski */}
             <Route path="simulyator" element={<Mashq />} />
+            <Route path="lid-hisobotlari" element={<LidHisobotlari />} />
+            <Route path="guruhlar" element={<GuruhlarSahifasi />} />
+            <Route path="guruhlar/:id" element={<GuruhKarta />} />
+            <Route path="dars-jadvali" element={<DarsJadvaliSahifasi />} />
             <Route path="simulyator/eski" element={<Simulyator />} />
             <Route path="simulyator/mashq/:id" element={<SimulyatorNatija />} />
             {/* Metasell'dagi Lid xulosalari: yo'qotilgan lidlar AI tahlili va qayta tiriltirish */}
