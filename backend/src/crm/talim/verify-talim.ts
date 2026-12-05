@@ -406,6 +406,39 @@ async function main(): Promise<void> {
     const dl = await drill({ metrika: 'tolov' });
     check("drill: lid kartasiga o'tish uchun id, nom, telefon", dl.lidlar[0]?.id === D1 && String(dl.lidlar[0]?.contactPhone ?? '').replace(/\D/g, '').endsWith('901110001'), JSON.stringify(dl.lidlar[0]));
 
+    // ═══ K: MIJOZ YO'LI (CJM) ═══
+    console.log("— K: mijoz yo'li (CJM) —");
+    const cj = await api('GET', `/talim/cjm?${qs(F)}`);
+    check('CJM: 200', cj.kod === 200, cj.body.slice(0, 200));
+    const Q = (t: number) => (cj.j.qadamlar as J[]).find((x) => x.qadam === t)!;
+    teng('1-qadam (lid tushdi): yetdi 6, o‘tdi 4, turibdi 0, yo‘qotildi 2 (rad 1, sifatsiz 1)', [Q(1).yetdi, Q(1).otdi, Q(1).turibdi, Q(1).yoqotildi, Q(1).rad, Q(1).sifatsiz], [6, 4, 0, 2, 1, 1]);
+    teng("2-qadam (bog'lanish): yetdi 4, o'tdi 3, turibdi 1, qotgan 1 (D2)", [Q(2).yetdi, Q(2).otdi, Q(2).turibdi, Q(2).qotgan, Q(2).yoqotildi], [4, 3, 1, 1, 0]);
+    teng("3-qadam (tashrifga yozildi): yetdi 3, o'tdi 1, turibdi 1 (D3), yo'qotildi 1 (D6)", [Q(3).yetdi, Q(3).otdi, Q(3).turibdi, Q(3).qotgan, Q(3).yoqotildi], [3, 1, 1, 0, 1]);
+    teng("8-qadam (to'lov): yetdi 1, to'ladi 1", [Q(8).yetdi, Q(8).yutdi, Q(8).otdi], [1, 1, 0]);
+    check("har qadamda: yetdi = o'tdi + turibdi + yo'qotildi + to'ladi", (cj.j.qadamlar as J[]).every((x) => x.yetdi === x.otdi + x.turibdi + x.yoqotildi + x.yutdi), JSON.stringify(cj.j.qadamlar));
+    teng("eng ko'p yo'qotish — 1-qadam, eng ko'p qotgan — 2-qadam", [cj.j.engKopYoqotish, cj.j.engKopQotgan], [1, 2]);
+    const kimQ = (seat: string, qadam: number) => (cj.j.kim as J[]).find((x) => x.seatId === seat && x.qadam === qadam);
+    teng("kim yo'qotdi: Maktuba — 1-qadamda 2 ta, 3-qadamda 1 ta", [kimQ(op2, 1)?.yoqotildi, kimQ(op2, 3)?.yoqotildi], [2, 1]);
+    teng("kimda qotgan: Sarvinoz — 2-qadamda 1 ta qotgan, 3-qadamda 1 ta turibdi", [kimQ(op1, 2)?.qotgan, kimQ(op1, 3)?.turibdi], [1, 1]);
+    for (const x of cj.j.qadamlar as J[]) {
+      for (const tur of ['yetdi', 'otdi', 'turibdi', 'qotgan', 'yoqotildi', 'yutdi'] as const) {
+        if (x.qadam === 8 && tur === 'otdi') continue;
+        const r = await drill({ metrika: 'lid', cjm: { qadam: x.qadam, tur } });
+        if (r.jami !== x[tur]) check(`CJM drill ${x.qadam}-qadam ${tur} = ${x[tur]}`, false, String(r.jami));
+      }
+    }
+    check("CJM: har bir katak drill-down'i raqamga teng (8 qadam × 6 tur)", true);
+    teng("CJM drill: Maktuba 1-qadamda yo'qotganlar = 2", (await drill({ metrika: 'lid', cjm: { qadam: 1, tur: 'yoqotildi', seat: op2 } })).jami, 2);
+    teng('CJM drill: sababsiz yo‘qotilganlar (1-qadam) = 2', (await drill({ metrika: 'lid', cjm: { qadam: 1, tur: 'yoqotildi', sabab: null } })).jami, 2);
+    const cj30 = await api('GET', `/talim/cjm?${qs({ ...F, qotish: '30' })}`);
+    check('qotish chegarasi filtrdan: D2 baribir qotgan (qayta aloqa muddati o‘tgan)', (cj30.j.qadamlar as J[]).find((x) => x.qadam === 2)?.qotgan === 1);
+    const yol = await api('GET', `/deals/${D1}/yol`);
+    check("lid yo'li: 200, 6 qadam", yol.kod === 200 && (yol.j.qadamlar as J[]).length === 6, yol.body.slice(0, 200));
+    const yq = yol.j.qadamlar as J[];
+    teng("lid yo'li: boshida operator (Sarvinoz), oxiri — to'lov (won, hozir)", [yq[0]!.masul, yq[5]!.tur, yq[5]!.hozir, yq[5]!.turdiSoat], ['Sarvinoz', 'won', true, null]);
+    check("lid yo'li: kim o'tkazgani va turgan vaqt", yq[1]!.kim === 'Rahbar' && typeof yq[0]!.turdiSoat === 'number');
+    teng("lid yo'li: probniy va 1-dars hodisalari", (yol.j.sinovlar as J[]).map((x) => [x.kind, x.keldi, x.natija]), [['probniy', true, 'dars_sotildi'], ['birinchi_dars', true, 'kurs_sotildi']]);
+
     // ═══ G: PIVOT ═══
     console.log('— G: pivot —');
     const pv = await api('POST', '/talim/pivot', { filtr: F, pivot: { qator: 'operator', ustun: 'kurs', korsatkich: { tur: 'soni', metrika: 'lid' } } });

@@ -356,3 +356,56 @@ export async function bitimJarayoni(tx: Tx, p: { dealId: string; doira: CrmDoira
     })),
   };
 }
+
+/**
+ * Lidning shaxsiy yo'li (CJM): bosqichma-bosqich — qachon o'tdi, qancha turdi,
+ * o'sha paytda kimning qo'lida edi va kim o'tkazdi; probniy/1-dars hodisalari bilan.
+ */
+export async function bitimYoli(tx: Tx, p: { dealId: string; doira: CrmDoira }) {
+  const d = await bitimniOl(tx, p.dealId, p.doira);
+  const qadamlar = (await tx.execute(sql`
+    select h.id, h.changed_at, h.from_stage_id, h.to_stage_id,
+      ts.name as stage_name, ts.kind as stage_kind, ts.milestone, ts.color,
+      s.display_name as masul, u.display_name as kim,
+      lead(h.changed_at) over (order by h.changed_at) as keyingi
+    from crm_stage_history h
+    left join crm_stage ts on ts.id = h.to_stage_id
+    left join seat s on s.id = h.responsible_seat_id
+    left join app_user u on u.id = h.changed_by
+    where h.deal_id = ${d.id}
+    order by h.changed_at`)) as unknown as {
+    id: string;
+    changed_at: string | Date;
+    stage_name: string | null;
+    stage_kind: string | null;
+    milestone: string | null;
+    color: string | null;
+    masul: string | null;
+    kim: string | null;
+    keyingi: string | Date | null;
+  }[];
+  const sinovlar = (await tx.execute(sql`
+    select t.kind, t.scheduled_at, t.attended, t.result, s.display_name as ustoz
+    from crm_trial t left join seat s on s.id = t.teacher_seat_id
+    where t.deal_id = ${d.id} order by t.scheduled_at`)) as unknown as { kind: string; scheduled_at: string | Date; attended: boolean | null; result: string | null; ustoz: string | null }[];
+  const hozir = Date.now();
+  return {
+    qadamlar: qadamlar.map((q, i) => {
+      const boshi = new Date(q.changed_at).getTime();
+      const oxiri = q.keyingi ? new Date(q.keyingi).getTime() : q.stage_kind === 'open' ? hozir : null;
+      return {
+        sana: new Date(q.changed_at).toISOString(),
+        bosqich: q.stage_name,
+        tur: q.stage_kind,
+        milestone: q.milestone,
+        rang: q.color,
+        masul: q.masul,
+        kim: q.kim,
+        /** Shu bosqichda turgan vaqt (soat); yakuniy bosqichda — null. */
+        turdiSoat: oxiri === null ? null : Math.round(((oxiri - boshi) / 3_600_000) * 10) / 10,
+        hozir: i === qadamlar.length - 1,
+      };
+    }),
+    sinovlar: sinovlar.map((t) => ({ kind: t.kind, sana: new Date(t.scheduled_at).toISOString(), keldi: t.attended, natija: t.result, ustoz: t.ustoz })),
+  };
+}

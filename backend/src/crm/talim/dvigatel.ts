@@ -48,6 +48,8 @@ export const filtrSxemasi = z.object({
   manba: z.string().max(60).optional(),
   kampaniya: z.string().max(300).optional(),
   hudud: z.string().max(60).optional(),
+  /** Mijoz yo'li (CJM): ochiq lid shu kundan ko'p bir joyda tursa — "qotib qolgan". */
+  qotish: z.coerce.number().int().min(1).max(90).default(3),
 });
 export type Filtr = z.infer<typeof filtrSxemasi>;
 
@@ -296,8 +298,23 @@ export function faktCte(k: Kontekst, tur: FaktTuri = 'davr', majburiyHisob = fal
       where d0.contact_id is not null
       group by d0.id
     ),
+    yoq as (
+      -- Yo'qotilgan lid: qaysi payt va KIMNING QO'LIDA (o'sha paytdagi mas'ul) rad/sifatsizga o'tdi
+      select distinct on (h.deal_id) h.deal_id, h.responsible_seat_id as yoqotgan, h.changed_by as yoqotgan_user, h.changed_at as yoqotilgan_at
+      from crm_stage_history h
+      join crm_stage ts on ts.id = h.to_stage_id and ts.milestone in ('rad', 'sifatsiz')
+      where h.deal_id in (select id from d0)
+      order by h.deal_id, h.changed_at desc
+    ),
     fakt as (
       select d0.id, d0.name, d0.created_at, d0.amount, d0.stage_id, d0.contact_id, d0.group_id,
+        d0.stage_entered_at, d0.lost_reason_id, d0.lost_reason,
+        case cs.milestone
+          when 'yangi' then 1 when 'qongiroq' then 2 when 'kotarmadi' then 2 when 'qayta_aloqa' then 2
+          when 'probniy_eslatish' then 3 when 'probniy_kelishi' then 4 when 'dars_eslatish' then 5
+          when 'dars_kelishi' then 6 when 'tolov_kutilmoqda' then 7 when 'tolov' then 8 end as joriy_tartib,
+        coalesce(yoq.yoqotgan, case when cs.milestone in ('rad', 'sifatsiz') then d0.responsible_seat_id end) as yoqotgan,
+        yoq.yoqotgan_user, yoq.yoqotilgan_at,
         d0.responsible_seat_id as masul, d0.operator_seat_id as operator, d0.sotuvchi_seat_id as sotuvchi,
         d0.probniy_ustoz_seat_id as probniy_ustoz, d0.asosiy_ustoz_seat_id as asosiy_ustoz,
         d0.next_contact_at, d0.closed_at,
@@ -322,6 +339,7 @@ export function faktCte(k: Kontekst, tur: FaktTuri = 'davr', majburiyHisob = fal
       left join tar on tar.deal_id = d0.id
       left join sin on sin.deal_id = d0.id
       left join qng on qng.deal_id = d0.id
+      left join yoq on yoq.deal_id = d0.id
     )`;
 }
 

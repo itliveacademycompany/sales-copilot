@@ -7,12 +7,13 @@ import { crmHolatiniQaytaYukla } from '../../../crm/voronkalar';
 import { FILTR_KALITLARI, filtrQs, nomlarYasa, useTalimHolat, type DrillSorov, type Filtr, type Hisobot, type MaydonKaliti } from '../../../crm/talim';
 import { useT } from '../../../i18n';
 import { BugungiBlok, EtirozlarBlok, GuruhlarBlok, KpiBlok, ManbalarBlok, UstozlarBlok, VoronkaBlok, XodimlarBlok } from './Bloklar';
+import { MijozYoliBolimi } from './MijozYoli';
 import { PivotQuruvchi } from './Pivot';
 import { Sozlash } from './Sozlash';
 import { DrillCtx, DrillOyna } from './umumiy';
 import './lid-hisobot.css';
 
-type Tab = 'panel' | 'pivot' | 'sozlash';
+type Tab = 'panel' | 'cjm' | 'pivot' | 'sozlash';
 
 const DAVRLAR: { k: Filtr['davr']; nom: string }[] = [
   { k: 'bugun', nom: 'Bugun' },
@@ -99,6 +100,7 @@ export function LidHisobotlari() {
   };
   const tablar: { k: Tab; nom: string }[] = [
     { k: 'panel', nom: 'Boshqaruv paneli' },
+    { k: 'cjm', nom: "Mijoz yo'li (CJM)" },
     { k: 'pivot', nom: 'Pivot hisobot' },
     ...(rahbar ? [{ k: 'sozlash' as Tab, nom: 'Sozlash va sarf' }] : []),
   ];
@@ -177,6 +179,12 @@ export function LidHisobotlari() {
               {select('manba', 'Manba', variantlar('manba'))}
               {select('hudud', 'Hudud', variantlar('hudud'))}
               {h && h.manbalar.kampaniyalar.length > 0 && select('kampaniya', 'Kampaniya', [...new Set([...h.manbalar.kampaniyalar.map((x) => x.kalit), filtr.kampaniya].filter(Boolean) as string[])].map((x) => ({ id: x, label: x })))}
+              {tab === 'cjm' && (
+                <label title={t('Ochiq lid shu kundan ko‘p bir joyda tursa (yoki qayta aloqa muddati o‘tsa) — qotgan hisoblanadi')}>
+                  {t('Qotish chegarasi (kun)')}
+                  <input className="input lh-sana" type="number" min={1} max={90} value={filtr.qotish ?? '3'} onChange={(e) => filtrniOrnat({ qotish: e.target.value && e.target.value !== '3' ? e.target.value : undefined })} />
+                </label>
+              )}
               {filtrBor && (
                 <button type="button" className="btn ikkinchi kichik lh-filtr-tozala" onClick={() => filtrniOrnat({ kurs: undefined, operator: undefined, sotuvchi: undefined, ustoz: undefined, manba: undefined, kampaniya: undefined, hudud: undefined })}>
                   <RotateCcw aria-hidden="true" width={14} /> {t('Filtrlarni tozalash')}
@@ -218,6 +226,7 @@ export function LidHisobotlari() {
             )}
           </>
         )}
+        {tab === 'cjm' && <MijozYoliBolimi filtr={filtr} />}
         {tab === 'pivot' && <PivotQuruvchi filtr={filtr} rahbar={rahbar} onFiltr={filtrniOrnat} />}
         {tab === 'sozlash' && rahbar && <Sozlash th={th} onOzgardi={thYukla} />}
       </div>
