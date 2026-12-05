@@ -570,6 +570,136 @@ export async function bugungiIshlar(tx: Tx, k: Kontekst) {
   }));
 }
 
+// ─── Mijoz yo'li (CJM): qayerda qotyapti, qayerda va kim yo'qotyapti ─────────
+
+/**
+ * Har bir lid uchun "eng uzoq yetgan qadam" (`max_tartib`). Shu qadamda lid
+ * yo hali OCHIQ turibdi, yo YO'QOTILGAN (rad/sifatsiz), yo TO'LAGAN — shuning
+ * uchun har qadamda: yetdi = keyingisiga o'tdi + turibdi + yo'qotildi + to'ladi.
+ * "Kim yo'qotdi" — yo'qotilgan paytdagi mas'ul (tarixdan), qotganlarda — hozirgi mas'ul.
+ * Kohort: davrda tushgan lidlar yo'li.
+ */
+export const CJM_TURLARI = ['yetdi', 'otdi', 'turibdi', 'qotgan', 'yoqotildi', 'rad', 'sifatsiz', 'yutdi'] as const;
+export type CjmTuri = (typeof CJM_TURLARI)[number];
+
+function qotganSharti(k: Kontekst): SQL {
+  return sql`(f.stage_entered_at < now() - (${k.filtr.qotish} * interval '1 day') or (f.next_contact_at is not null and f.next_contact_at < now()))`;
+}
+
+/** CJM katagi sharti (`f` — fakt qatori, `g` — qadam). Hisob va drill-down bir xil. */
+export function cjmSharti(k: Kontekst, qadam: SQL | number, tur: CjmTuri): SQL {
+  const t = typeof qadam === 'number' ? sql`${qadam}::int` : qadam;
+  switch (tur) {
+    case 'yetdi':
+      return sql`f.max_tartib >= ${t}`;
+    case 'otdi':
+      return sql`f.max_tartib >= ${t} + 1`;
+    case 'turibdi':
+      return sql`(f.max_tartib = ${t} and f.joriy_kind = 'open')`;
+    case 'qotgan':
+      return sql`(f.max_tartib = ${t} and f.joriy_kind = 'open' and ${qotganSharti(k)})`;
+    case 'yoqotildi':
+      return sql`(f.max_tartib = ${t} and f.joriy_kind = 'lost')`;
+    case 'rad':
+      return sql`(f.max_tartib = ${t} and f.joriy = 'rad')`;
+    case 'sifatsiz':
+      return sql`(f.max_tartib = ${t} and f.joriy = 'sifatsiz')`;
+    case 'yutdi':
+      return sql`(f.max_tartib = ${t} and f.joriy_kind = 'won')`;
+  }
+}
+
+/** Kim: yo'qotishlarda — o'sha paytdagi mas'ul, qolganlarda — hozirgi mas'ul. */
+function cjmKimi(tur: CjmTuri): SQL {
+  return tur === 'yoqotildi' || tur === 'rad' || tur === 'sifatsiz' ? sql`f.yoqotgan` : sql`f.masul`;
+}
+
+export async function mijozYoli(tx: Tx, k: Kontekst) {
+  await tayyorla(tx, k, ['davr']);
+  const lid = metrikShart(k, 'lid');
+  const g = sql`g.t`;
+  const ustun = (tur: CjmTuri) => sql`count(*) filter (where ${cjmSharti(k, g, tur)})::int as ${sql.raw(tur)}`;
+  const [qadamlar, kim, sabablar, etirozlar] = await Promise.all([
+    sorov<Record<string, number>>(
+      tx,
+      q(
+        k,
+        sql`select g.t as qadam, ${sql.join(CJM_TURLARI.map(ustun), sql`, `)},
+            round(avg(extract(epoch from (now() - f.stage_entered_at)) / 86400) filter (where ${cjmSharti(k, g, 'turibdi')})::numeric, 1) as turibdi_kun
+          from fakt f cross join generate_series(1, 8) g(t)
+          where ${lid}
+          group by g.t order by g.t`,
+      ),
+    ),
+    sorov<{ seat: string | null; qadam: number; yoqotildi: number; rad: number; sifatsiz: number; turibdi: number; qotgan: number }>(
+      tx,
+      q(
+        k,
+        sql`select x.seat::text as seat, x.qadam, sum(x.yoqotildi)::int as yoqotildi, sum(x.rad)::int as rad, sum(x.sifatsiz)::int as sifatsiz,
+              sum(x.turibdi)::int as turibdi, sum(x.qotgan)::int as qotgan
+            from (
+              select f.yoqotgan as seat, f.max_tartib as qadam,
+                (f.joriy_kind = 'lost')::int as yoqotildi, (f.joriy = 'rad')::int as rad, (f.joriy = 'sifatsiz')::int as sifatsiz, 0 as turibdi, 0 as qotgan
+              from fakt f where ${lid} and f.joriy_kind = 'lost'
+              union all
+              select f.masul, f.max_tartib, 0, 0, 0, 1, (${qotganSharti(k)})::int
+              from fakt f where ${lid} and f.joriy_kind = 'open'
+            ) x
+            group by 1, 2`,
+      ),
+    ),
+    sorov<{ qadam: number; sabab: string | null; soni: number }>(
+      tx,
+      q(
+        k,
+        sql`select f.max_tartib as qadam, coalesce(lr.name, nullif(trim(f.lost_reason), '')) as sabab, count(*)::int as soni
+            from fakt f left join crm_loss_reason lr on lr.id = f.lost_reason_id
+            where ${lid} and f.joriy_kind = 'lost'
+            group by 1, 2 order by 1, 3 desc`,
+      ),
+    ),
+    sorov<{ qadam: number; etiroz: string; soni: number }>(
+      tx,
+      q(
+        k,
+        sql`select f.max_tartib as qadam, f.etiroz, count(*)::int as soni
+            from fakt f where ${lid} and f.etiroz is not null and f.joriy_kind <> 'won'
+            group by 1, 2 order by 1, 3 desc`,
+      ),
+    ),
+  ]);
+  const qatorlar = qadamlar.map((r) => {
+    const yetdi = n(r.yetdi);
+    const otdi = n(r.qadam) === 8 ? 0 : n(r.otdi);
+    return {
+      qadam: n(r.qadam),
+      yetdi,
+      otdi,
+      otishFoizi: n(r.qadam) === 8 ? null : foiz(otdi, yetdi),
+      turibdi: n(r.turibdi),
+      qotgan: n(r.qotgan),
+      turibdiKun: nN(r.turibdi_kun),
+      yoqotildi: n(r.yoqotildi),
+      rad: n(r.rad),
+      sifatsiz: n(r.sifatsiz),
+      yutdi: n(r.yutdi),
+      yoqotishFoizi: foiz(n(r.yoqotildi), yetdi),
+    };
+  });
+  // Eng katta "teshik": eng ko'p lid yo'qotilgan va eng ko'p qotgan qadam
+  const engKopYoqotish = [...qatorlar].sort((a, b) => b.yoqotildi - a.yoqotildi)[0];
+  const engKopQotgan = [...qatorlar].sort((a, b) => b.qotgan - a.qotgan)[0];
+  return {
+    qotishKun: k.filtr.qotish,
+    qadamlar: qatorlar,
+    kim: kim.map((x) => ({ seatId: x.seat, qadam: n(x.qadam), yoqotildi: n(x.yoqotildi), rad: n(x.rad), sifatsiz: n(x.sifatsiz), turibdi: n(x.turibdi), qotgan: n(x.qotgan) })),
+    sabablar: sabablar.map((x) => ({ qadam: n(x.qadam), sabab: x.sabab, soni: n(x.soni) })),
+    etirozlar: etirozlar.map((x) => ({ qadam: n(x.qadam), etiroz: x.etiroz, soni: n(x.soni) })),
+    engKopYoqotish: engKopYoqotish && engKopYoqotish.yoqotildi > 0 ? engKopYoqotish.qadam : null,
+    engKopQotgan: engKopQotgan && engKopQotgan.qotgan > 0 ? engKopQotgan.qadam : null,
+  };
+}
+
 // ─── Drill-down ──────────────────────────────────────────────────────────────
 
 const HOLAT_DRILL = new Set<Metrika>(['kechikkan', 'ochiq', 'bugun_qongiroq', 'bugun_probniy', 'bugun_dars', 'probniy_eslatish', 'dars_eslatish']);
@@ -586,6 +716,15 @@ export const drillSxemasi = z.object({
   vaShart: z.enum(METRIKALAR).optional(),
   /** Guruh bloki: yozilganlar yoki qiziqqanlar. */
   guruh: z.object({ id: z.string().uuid(), tur: z.enum(['yozilgan', 'qiziqqan']) }).optional(),
+  /** Mijoz yo'li katagi: qadam × tur (× kim). `seat: null` — mas'ulsiz. */
+  cjm: z
+    .object({
+      qadam: z.coerce.number().int().min(1).max(8),
+      tur: z.enum(CJM_TURLARI),
+      seat: z.string().uuid().nullable().optional(),
+      sabab: z.string().max(300).nullable().optional(),
+    })
+    .optional(),
   limit: z.coerce.number().int().min(1).max(5000).default(500),
 });
 
@@ -601,6 +740,17 @@ export async function drill(tx: Tx, k: Kontekst, d: z.infer<typeof drillSxemasi>
       shartlar.push(sql`f.joriy_kind = 'open' and f.kurs is not distinct from ${g.course}`);
       if (g.days) shartlar.push(sql`f.kunlar = ${g.days}`);
       if (g.time) shartlar.push(sql`f.vaqt = ${g.time}`);
+    }
+  } else if (d.cjm) {
+    shartlar.push(metrikShart(k, 'lid'));
+    shartlar.push(cjmSharti(k, d.cjm.qadam, d.cjm.tur));
+    if (d.cjm.seat !== undefined) {
+      const kim = cjmKimi(d.cjm.tur);
+      shartlar.push(d.cjm.seat === null ? sql`${kim} is null` : sql`${kim} = ${d.cjm.seat}`);
+    }
+    if (d.cjm.sabab !== undefined) {
+      const ifoda = sql`coalesce((select lr.name from crm_loss_reason lr where lr.id = f.lost_reason_id), nullif(trim(f.lost_reason), ''))`;
+      shartlar.push(d.cjm.sabab === null ? sql`${ifoda} is null` : sql`${ifoda} = ${d.cjm.sabab}`);
     }
   } else if (d.stageId && k.filtr.rejim === 'faollik') {
     const A = vaqt(k, k.davr.dan);

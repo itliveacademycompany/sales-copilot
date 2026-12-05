@@ -2,7 +2,7 @@ import { CalendarPlus, Check, Megaphone, Pencil, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, fmtSana } from '../../../api';
 import { useCrm } from '../../../crm/malumot';
-import { isoDan, mahalliyKiritma, PROBNIY_NATIJA_NOMI, useTalimHolat, type Rol } from '../../../crm/talim';
+import { davomiylik, isoDan, mahalliyKiritma, PROBNIY_NATIJA_NOMI, useTalimHolat, type LidYoli, type Rol } from '../../../crm/talim';
 import { useT } from '../../../i18n';
 import './lid-hisobot.css';
 
@@ -40,9 +40,12 @@ export function JarayonPanel({ dealId, stageRole, responsibleSeatId, onOzgardi }
   const [xato, setXato] = useState<string | null>(null);
   const [yangiSinov, setYangiSinov] = useState<{ kind: 'probniy' | 'birinchi_dars'; vaqt: string; ustoz: string; sotuvchi: string; izoh: string } | null>(null);
   const [reklamaTahrir, setReklamaTahrir] = useState(false);
+  const [yol, setYol] = useState<LidYoli | null>(null);
   const yukla = useCallback(async () => {
     try {
-      setJ(await api.get<Jarayon>(`${base}/deals/${dealId}/jarayon`));
+      const [jr, yl] = await Promise.all([api.get<Jarayon>(`${base}/deals/${dealId}/jarayon`), api.get<LidYoli>(`${base}/deals/${dealId}/yol`)]);
+      setJ(jr);
+      setYol(yl);
     } catch (e) {
       setXato(e instanceof ApiError ? t(e.message) : String(e));
     }
@@ -310,6 +313,35 @@ export function JarayonPanel({ dealId, stageRole, responsibleSeatId, onOzgardi }
             <CalendarPlus aria-hidden="true" width={15} /> {t('Probniy / 1-darsga yozish')}
           </button>
         ))}
+
+      {yol && yol.qadamlar.length > 0 && (
+        <div>
+          <b style={{ fontSize: 13 }}>{t("Mijoz yo'li")}</b>
+          <ol className="lh-yol" style={{ marginTop: 8 }}>
+            {yol.qadamlar.map((q, i) => (
+              <li key={i} className={q.hozir ? 'hozir' : undefined}>
+                <span className="nuqta" style={{ background: q.rang ?? 'var(--ia)' }} />
+                <b>{q.bosqich ?? '—'}</b>
+                <span className="yordam">
+                  {fmtSana(q.sana)}
+                  {q.turdiSoat !== null && (
+                    <>
+                      {' · '}
+                      <span className={q.hozir && q.tur === 'open' && q.turdiSoat > 72 ? 'uzoq' : undefined}>
+                        {q.hozir ? t('{v} dan beri', { v: davomiylik(q.turdiSoat, t) }) : t('{v} turdi', { v: davomiylik(q.turdiSoat, t) })}
+                      </span>
+                    </>
+                  )}
+                </span>
+                <span className="yordam">
+                  {t("Mas'ul")}: {q.masul ?? '—'}
+                  {q.kim ? ` · ${t("o'tkazdi")}: ${q.kim}` : ''}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
     </section>
   );
 }

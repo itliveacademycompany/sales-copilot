@@ -176,9 +176,11 @@ export interface Filtr {
   manba?: string;
   kampaniya?: string;
   hudud?: string;
+  /** CJM: shu kundan ko'p bir joyda turgan ochiq lid — "qotgan". */
+  qotish?: string;
 }
 
-export const FILTR_KALITLARI = ['davr', 'dan', 'gacha', 'rejim', 'kurs', 'operator', 'sotuvchi', 'ustoz', 'manba', 'kampaniya', 'hudud'] as const;
+export const FILTR_KALITLARI = ['davr', 'dan', 'gacha', 'rejim', 'kurs', 'operator', 'sotuvchi', 'ustoz', 'manba', 'kampaniya', 'hudud', 'qotish'] as const;
 
 export function filtrQs(f: Filtr): string {
   const p = new URLSearchParams();
@@ -326,6 +328,7 @@ export interface DrillSorov {
   stageId?: string;
   vaShart?: Metrika;
   guruh?: { id: string; tur: 'yozilgan' | 'qiziqqan' };
+  cjm?: { qadam: number; tur: CjmTuri; seat?: string | null; sabab?: string | null };
   limit?: number;
 }
 
@@ -546,4 +549,47 @@ export function sanaDMY(iso: string | null | undefined): string {
   if (!iso) return '';
   const [y, m, d] = iso.slice(0, 10).split('-');
   return `${d}.${m}.${y}`;
+}
+
+// ─── Mijoz yo'li (CJM) ───────────────────────────────────────────────────────
+
+export const CJM_QADAMLARI: { tartib: number; nomi: string; egasi: string | null }[] = [
+  { tartib: 1, nomi: 'Lid tushdi', egasi: 'Operator' },
+  { tartib: 2, nomi: "Bog'lanish (qo'ng'iroq)", egasi: 'Operator' },
+  { tartib: 3, nomi: 'Tashrif / probniyga yozildi', egasi: 'Operator' },
+  { tartib: 4, nomi: 'Probniyga kelishi kerak', egasi: 'Operator' },
+  { tartib: 5, nomi: '1-dars sotildi', egasi: 'Sotuvchi · probniy ustoz' },
+  { tartib: 6, nomi: '1-darsga kelishi kerak', egasi: 'Sotuvchi' },
+  { tartib: 7, nomi: "Kurs sotildi — to'lov kutilmoqda", egasi: 'Asosiy ustoz · sotuvchi' },
+  { tartib: 8, nomi: "To'lov qildi", egasi: null },
+];
+
+export type CjmTuri = 'yetdi' | 'otdi' | 'turibdi' | 'qotgan' | 'yoqotildi' | 'rad' | 'sifatsiz' | 'yutdi';
+
+export interface MijozYoli {
+  qotishKun: number;
+  qadamlar: {
+    qadam: number;
+    yetdi: number;
+    otdi: number;
+    otishFoizi: number | null;
+    turibdi: number;
+    qotgan: number;
+    turibdiKun: number | null;
+    yoqotildi: number;
+    rad: number;
+    sifatsiz: number;
+    yutdi: number;
+    yoqotishFoizi: number | null;
+  }[];
+  kim: { seatId: string | null; qadam: number; yoqotildi: number; rad: number; sifatsiz: number; turibdi: number; qotgan: number }[];
+  sabablar: { qadam: number; sabab: string | null; soni: number }[];
+  etirozlar: { qadam: number; etiroz: string; soni: number }[];
+  engKopYoqotish: number | null;
+  engKopQotgan: number | null;
+}
+
+export interface LidYoli {
+  qadamlar: { sana: string; bosqich: string | null; tur: string | null; milestone: string | null; rang: string | null; masul: string | null; kim: string | null; turdiSoat: number | null; hozir: boolean }[];
+  sinovlar: { kind: string; sana: string; keldi: boolean | null; natija: string | null; ustoz: string | null }[];
 }

@@ -151,3 +151,58 @@
 .lh-karta-maydon { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .lh-karta-maydon span { font-size: 12px; color: var(--text-secondary); }
 .lh-karta-maydon b { font-size: 14px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+
+/* ═══ Mijoz yo'li (CJM) ═══ */
+.lh-cjm-yol { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding: 4px 2px 10px; }
+.lh-cjm-qadam-qobiq { display: flex; align-items: stretch; flex: none; }
+.lh-cjm-qadam { width: 190px; display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 14px; border-radius: 14px; box-shadow: var(--neu-out-xs); background: var(--oq, var(--bg-base)); }
+.lh-cjm-qadam.diqqat { box-shadow: 0 0 0 2px var(--past, #d64545), var(--neu-out-xs); }
+.lh-cjm-bosh { display: flex; gap: 8px; align-items: flex-start; }
+.lh-cjm-raqam { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--ia-soft); color: var(--ia-text); }
+.lh-cjm-nom { font-size: 13px; font-weight: 700; line-height: 1.25; }
+.lh-cjm-egasi { font-size: 11px; color: var(--text-muted); }
+.lh-cjm-ogoh { display: inline-flex; gap: 4px; align-items: center; font-size: 11px; font-weight: 700; color: var(--past, #d64545); }
+.lh-cjm-yetdi { all: unset; cursor: pointer; font-size: 26px; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 6px; border-radius: 8px; }
+.lh-cjm-yetdi:hover { color: var(--ia-text); }
+.lh-cjm-yetdi:disabled { cursor: default; color: var(--text-muted); }
+.lh-cjm-yetdi small { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.lh-cjm-tasma { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--bg-sunken, #eef0f4); }
+.lh-cjm-tasma span { display: block; height: 100%; }
+.lh-cjm-tasma .otdi, .lh-cjm-legenda .otdi::before { background: #1f9d55; }
+.lh-cjm-tasma .turibdi, .lh-cjm-legenda .turibdi::before { background: #6b9bd8; }
+.lh-cjm-tasma .qotgan, .lh-cjm-legenda .qotgan::before { background: #e6a23c; }
+.lh-cjm-tasma .yoqotildi, .lh-cjm-legenda .yoqotildi::before { background: #d64545; }
+.lh-cjm-qator { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.lh-cjm-qator > div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12.5px; }
+.lh-cjm-qator dt { color: var(--text-secondary); }
+.lh-cjm-qator dd { margin: 0; display: flex; gap: 6px; align-items: baseline; }
+.lh-cjm-qator small { font-size: 11px; color: var(--text-muted); }
+.lh-cjm-qator .yoqotildi dt { color: var(--past, #d64545); font-weight: 600; }
+.lh-cjm-qator .qotgan dt { color: #b4690e; font-weight: 600; }
+.lh-cjm-strelka { flex: none; width: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); }
+.lh-cjm-strelka small { font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+.lh-cjm-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); }
+.lh-cjm-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.lh-cjm-legenda span::before { content: ''; width: 10px; height: 10px; border-radius: 3px; }
+.lh-cjm-matritsa th { white-space: normal; min-width: 96px; vertical-align: bottom; }
+.lh-cjm-juft { display: inline-flex; align-items: center; gap: 2px; }
+.lh-cjm-ajr { color: var(--text-muted); }
+.lh-son.yoq { color: var(--past, #d64545); }
+.lh-son.qot { color: #b4690e; }
+.lh-son.nol.yoq, .lh-son.nol.qot { color: var(--text-muted); }
+.lh-cjm-sabablar { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.lh-cjm-sabab-blok { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; box-shadow: var(--neu-in-xs); font-size: 13px; }
+.lh-cjm-sabab { all: unset; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 6px; }
+.lh-cjm-sabab:hover { background: var(--ia-soft); }
+.lh-cjm-sabab b { color: var(--past, #d64545); }
+
+/* Lid kartasi: shaxsiy yo'l */
+.lh-yol { list-style: none; margin: 0; padding: 0 0 0 4px; display: flex; flex-direction: column; }
+.lh-yol li { position: relative; padding: 0 0 12px 18px; font-size: 12.5px; }
+.lh-yol li::before { content: ''; position: absolute; left: 3px; top: 14px; bottom: 0; width: 2px; background: var(--border); }
+.lh-yol li:last-child::before { display: none; }
+.lh-yol .nuqta { position: absolute; left: -1px; top: 4px; width: 10px; height: 10px; border-radius: 50%; }
+.lh-yol .hozir .nuqta { box-shadow: 0 0 0 3px var(--ia-soft); }
+.lh-yol b { font-size: 13px; }
+.lh-yol .yordam { display: block; }
+.lh-yol .uzoq { color: #b4690e; font-weight: 600; }

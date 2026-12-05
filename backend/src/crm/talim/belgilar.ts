@@ -234,3 +234,20 @@ export function slotIndeksi(label: string | null | undefined): number | null {
   const i = DARS_SLOTLARI.findIndex((s) => s.boshi === vaqt);
   return i < 0 ? null : i;
 }
+
+// ─── Mijoz yo'li (CJM) ───────────────────────────────────────────────────────
+
+/**
+ * Mijoz yo'li qadamlari (voronka tartibi 1…8). `egasi` — shu qadamda lid
+ * kimning qo'lida bo'lishi kerak (jarayon bo'yicha).
+ */
+export const CJM_QADAMLARI = [
+  { tartib: 1, nomi: 'Lid tushdi', egasi: 'operator' },
+  { tartib: 2, nomi: "Bog'lanish (qo'ng'iroq)", egasi: 'operator' },
+  { tartib: 3, nomi: 'Tashrif / probniyga yozildi', egasi: 'operator' },
+  { tartib: 4, nomi: 'Probniyga kelishi kerak', egasi: 'operator' },
+  { tartib: 5, nomi: '1-dars sotildi', egasi: 'sotuvchi' },
+  { tartib: 6, nomi: '1-darsga kelishi kerak', egasi: 'sotuvchi' },
+  { tartib: 7, nomi: "Kurs sotildi — to'lov kutilmoqda", egasi: 'asosiy_ustoz' },
+  { tartib: 8, nomi: "To'lov qildi", egasi: null },
+] as const;

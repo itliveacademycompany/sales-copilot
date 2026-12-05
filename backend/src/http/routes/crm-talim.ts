@@ -6,9 +6,10 @@ import { crmTrial, deal, seat } from '../../db/schema/index.js';
 import { filtrSxemasi, kontekstniOl } from '../../crm/talim/dvigatel.js';
 import { filialKirish, filiallar, filialniYangila, filialYarat, guruhKirish, guruhlarQisqa, guruhniYangila, guruhYarat } from '../../crm/talim/guruh.js';
 import { darsJadvali, guruhKartasi, jadvalSorovi } from '../../crm/talim/jadval.js';
-import { drill, drillSxemasi, guruhlarHisoboti, hammasi, pivot, pivotSxemasi } from '../../crm/talim/hisobot.js';
+import { drill, drillSxemasi, guruhlarHisoboti, hammasi, mijozYoli, pivot, pivotSxemasi } from '../../crm/talim/hisobot.js';
 import {
   bitimJarayoni,
+  bitimYoli,
   jarayonKirish,
   jarayonniYangila,
   probniyKirish,
@@ -151,6 +152,18 @@ export function registerCrmTalimRoutes(app: FastifyInstance): void {
     return rahbarmi(req) ? r : sarfniYashir(r);
   });
 
+  /** Mijoz yo'li (CJM): har qadamda yetdi / o'tdi / turibdi (qotgan) / yo'qotildi, kim va nega. */
+  app.get(`${BASE}/talim/cjm`, guard, async (req) => {
+    const d = doira(req);
+    const f = filtr(req.query);
+    return bajar(() =>
+      withTenant(req.business!.businessId, async (tx) => {
+        const k = await kontekstniOl(tx, { filtr: f, doira: d });
+        return mijozYoli(tx, k);
+      }),
+    );
+  });
+
   app.post(`${BASE}/talim/drill`, oqish, async (req) => {
     const d = doira(req);
     const b = z.object({ filtr: z.unknown(), drill: z.unknown() }).parse(req.body);
@@ -215,6 +228,13 @@ export function registerCrmTalimRoutes(app: FastifyInstance): void {
     const d = doira(req);
     const { id } = idParam.parse(req.params);
     return bajar(() => withTenant(req.business!.businessId, (tx) => bitimJarayoni(tx, { dealId: id, doira: d })));
+  });
+
+  /** Lidning shaxsiy yo'li (bosqichlar, vaqtlar, mas'ullar). */
+  app.get(`${BASE}/deals/:id/yol`, guard, async (req) => {
+    const d = doira(req);
+    const { id } = idParam.parse(req.params);
+    return bajar(() => withTenant(req.business!.businessId, (tx) => bitimYoli(tx, { dealId: id, doira: d })));
   });
 
   app.patch(`${BASE}/deals/:id/jarayon`, guard, async (req) => {
